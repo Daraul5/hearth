@@ -41,6 +41,13 @@ Tokens.size = {
     button_h = 76, -- minimum touch target (about 6.5 mm at 300 ppi)
     button_pad = 32, -- horizontal padding inside a pill button
     space = 24, -- default vertical space between blocks
+    header_top = 16, -- top of the header row (view title, "1 / 3", round button)
+    header_h = 152, -- header row height; its items sit on its bottom edge
+    header_gap = 16, -- space between the items of the header's right group
+    icon = 30, -- icon inside a round button
+    dot = 22, -- page dot diameter
+    dot_slot = 56, -- touch slot around each page dot
+    dot_gap = 4, -- space between dot slots
 }
 
 --- Converts design pixels into screen pixels.

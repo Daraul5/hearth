@@ -12,6 +12,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 local HomeScreen = require("hearth/ui/home_screen")
 local Refresh = require("hearth/core/refresh")
+local Store = require("hearth/core/store")
 local _ = require("hearth/core/i18n").gettext
 
 local Hearth = WidgetContainer:extend {
@@ -52,12 +53,19 @@ function Hearth:onHearthShow()
     end
     logger.dbg("Hearth: opening the home screen")
     self._home = HomeScreen:new {
+        store = Store.open(),
         on_close = function()
             self._home = nil
         end,
     }
     Refresh.open(self._home)
     return true
+end
+
+--- KOReader saves its settings: on close, before sleep and on exit
+--- (koreader/frontend/ui/uimanager.lua:1683, device/generic/device.lua:1095).
+function Hearth:onFlushSettings()
+    Store.flushIfOpen()
 end
 
 --- The file browser or the reader is closing: take the home screen with it.

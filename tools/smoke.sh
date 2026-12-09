@@ -20,25 +20,53 @@ export EMULATE_READER_W=1072 EMULATE_READER_H=1448 EMULATE_BW_SCREEN=1
 # No window on screen, and the exact Kindle size even under a tiling window manager.
 export SDL_VIDEO_DRIVER="${SDL_VIDEO_DRIVER:-offscreen}"
 
-# Passing a folder opens the file browser directly, skipping the quick start guide
-# (koreader/reader.lua:250).
-timeout 90 koreader "$home/books" > "$home/koreader.log" 2>&1 || true
-
-if ! grep -q "Hearth smoke: done" "$home/koreader.log"; then
-    echo "La prueba no terminó. Registro: $home/koreader.log" >&2
-    grep -nE "Hearth|ERROR|Error when loading|traceback" "$home/koreader.log" >&2 || true
-    exit 1
-fi
-if grep -nE "Error when loading.*hearth|hearth.koplugin.*(error|traceback)" "$home/koreader.log"; then
-    exit 1
-fi
-expect() {
-    if ! grep -q "$1" "$home/koreader.log"; then
-        echo "Falló: no aparece «$1» en $home/koreader.log" >&2
-        grep -n "Hearth smoke" "$home/koreader.log" >&2
+# Runs KOReader once with the given phase of tools/smoke-patch.lua; its log goes to
+# $home/koreader-<phase>.log. Passing a folder opens the file browser directly, skipping
+# the quick start guide (koreader/reader.lua:250).
+run_phase() {
+    log="$home/koreader-$1.log"
+    HEARTH_SMOKE_PHASE="$1" timeout 90 koreader "$home/books" > "$log" 2>&1 || true
+    if ! grep -q "Hearth smoke: done" "$log"; then
+        echo "La fase «$1» no terminó. Registro: $log" >&2
+        grep -nE "Hearth|ERROR|Error when loading|traceback" "$log" >&2 || true
+        exit 1
+    fi
+    if grep -nE "Error when loading.*hearth|hearth.koplugin.*(error|traceback)" "$log"; then
         exit 1
     fi
 }
-expect "Hearth smoke: on top after the action: hearth_home"
-expect "Hearth smoke: on top after closing: filemanager"
+# Checks that the lines appear in the log, in this order.
+expect_in_order() {
+    if ! WANT="$(printf '%s\n' "$@")" awk '
+        BEGIN { n = split(ENVIRON["WANT"], lines, "\n"); i = 1 }
+        i <= n && index($0, lines[i]) { i++ }
+        END { if (i <= n) { print "Falló: no aparece «" lines[i] "»"; exit 1 } }
+    ' "$log" >&2; then
+        echo "Registro: $log" >&2
+        grep -n "Hearth smoke" "$log" >&2
+        exit 1
+    fi
+}
+
+run_phase first
+expect_in_order \
+    "Hearth smoke: on top after the action: hearth_home" \
+    "Hearth smoke: view after opening: 1" \
+    "Hearth smoke: view after swipe west: 2" \
+    "Hearth smoke: view after swipe west: 3" \
+    "Hearth smoke: view after swipe west at the end: 3" \
+    "Hearth smoke: view after tapping the middle dot: 2" \
+    "Hearth smoke: on top after closing: filemanager"
+
+if [[ ! -f "$home/settings/hearth.lua" ]]; then
+    echo "Falló: Hearth no guardó $home/settings/hearth.lua" >&2
+    exit 1
+fi
+
+# Same profile, new KOReader: Hearth must open on the view it was left on.
+run_phase restart
+expect_in_order \
+    "Hearth smoke: view after opening: 2" \
+    "Hearth smoke: on top after closing: filemanager"
+
 echo "Prueba de humo correcta. Capturas en $home/shots/"

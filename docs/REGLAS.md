@@ -101,7 +101,8 @@ El estilo es el de KOReader.
 
 **D1.** Cada widget es un archivo en `widgets/`:
 - cumple el contrato de widget (ver `docs/ARQUITECTURA.md`);
-- está dado de alta en `core/registry.lua`, que es una lista fija;
+- está dado de alta en `core/registry.lua`, que es una lista fija con su tipo, su categoría y sus tamaños;
+- tiene su nombre visible en `widgets/names.lua`;
 - se carga la primera vez que se usa.
 
 **D2.** `build` es una función pura: **NUNCA** lee archivos, consulta SQLite ni toca los ajustes. Sus datos le llegan en `ctx`.

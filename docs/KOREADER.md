@@ -36,6 +36,25 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
 - **Refrescos:** `UIManager:show(widget, tipo)` y `UIManager:close(widget, tipo)` solo encolan un refresco si se les pasa `tipo` (`frontend/ui/uimanager.lua:146,207`).
 - **Teclas:** `key_events` y `ges_events` se crean por instancia en `InputContainer:_init` (`frontend/ui/widget/container/inputcontainer.lua:53-64`). El grupo de la tecla Atrás es `Device.input.group.Back` (`frontend/device/input.lua:119`).
 
+- **Contenedores y tamaños:**
+  - `FrameContainer` se mide por su contenido e ignora `width` y `height` al medirse (`frontend/ui/widget/container/framecontainer.lua:54-66`); solo los usa para pintar el fondo. Para una tarjeta de tamaño fijo, el contenido debe tener ese tamaño (Hearth mete un `CenterContainer` con el tamaño interior).
+  - El fondo de un `FrameContainer` con `radius` y `bordersize` usa `radius + bordersize` (`framecontainer.lua:124`); `paintBorder` y `paintRoundedRect` limitan el radio a la mitad del lado, así que `radius = lado / 2` da un círculo (`base/ffi/blitbuffer.lua:2105,2175`).
+  - `OverlapGroup` mide a sus hijos en `init` (`frontend/ui/widget/overlapgroup.lua:42-56`): los hijos van en el constructor. Coloca a cada hijo con `overlap_offset = { x, y }`. Con la interfaz espejada **reescribe `overlap_offset` en cada pintado** (`overlapgroup.lua:70`), por eso Hearth usa `allow_mirroring = false`.
+  - `HorizontalGroup` invierte el orden de sus hijos con la interfaz espejada (`frontend/ui/widget/horizontalgroup.lua:20`).
+  - `InputContainer` con `dimen` fijo conserva su tamaño y solo actualiza `x` e `y` al pintarse (`frontend/ui/widget/container/inputcontainer.lua:66-82`). Un `GestureRange` acepta una función como `range`, que se evalúa al tocar (`frontend/ui/gesturerange.lua:32`).
+  - `IconButton` amplía su zona táctil con `padding` (`frontend/ui/widget/iconbutton.lua:62-74`). El icono del explorador es `appbar.filebrowser` (`resources/icons/mdlight/`).
+- **Gestos:** llegan como evento `Gesture` a la ventana de arriba (`frontend/ui/uimanager.lua:53`) y bajan por los hijos antes que al propio widget (`frontend/ui/widget/container/widgetcontainer.lua:100-107`). `InputContainer:onGesture` los convierte en el evento de su `ges_events` (`inputcontainer.lua:259-278`). Un deslizamiento trae `direction` (`"west"`, `"east"`…).
+- **Medir tiempos:** `time.now()`, `time.since(t)` y `time.to_ms()` de `ui/time` (`frontend/ui/time.lua:149,164,300`).
+
+## Ajustes
+
+- **Archivo propio:** `LuaSettings:open(ruta)` lee el archivo y, si está dañado, su copia `.old` (`frontend/luasettings.lua:21-48`). `readSetting`, `saveSetting` y `flush` están en `luasettings.lua:89,102,270`. Los plugins oficiales leen la tabla entera en `.data` (por ejemplo `plugins/wallabag.koplugin/main.lua:84`).
+- **Carpeta:** `DataStorage:getSettingsDir()` (`datastorage.lua:60`).
+- **Cuándo se guarda:** KOReader envía `FlushSettings`:
+  - a todo widget que se cierra, justo antes de `CloseWidget` (`frontend/ui/uimanager.lua:223`);
+  - a todos antes de suspender (`frontend/device/generic/device.lua:1095`) y con `UIManager:flushSettings()` (`uimanager.lua:1683`).
+- Los plugins son hijos del explorador (`frontend/apps/filemanager/filemanager.lua:379-384`), así que reciben los eventos que le llegan a él, como `FlushSettings` al cerrarse.
+
 ## Menús, acciones y traducciones
 
 - **Acciones:** `Dispatcher:registerAction(id, { category, event, title, general = true })` (`frontend/dispatcher.lua:660`). Las categorías están documentadas en `dispatcher.lua:11-27`.

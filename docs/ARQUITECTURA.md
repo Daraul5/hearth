@@ -27,31 +27,43 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M1) solo existen `main.lua`, `_meta.lua`, `core/i18n`, `core/refresh`, `theme/` y una `ui/home_screen` provisional. El resto llega con cada hito del plan.
+Hoy (hito M2) existen:
+- `main.lua` y `_meta.lua`;
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry` y `grid`;
+- `ui/`: `home_screen`, `view_page`, `page_dots` y `components/` (`card`, `placeholder`);
+- `theme/` y `widgets/names.lua`.
+
+El resto llega con cada hito del plan. Hasta que cada widget tenga su archivo (hitos M3 y M5), la vista lo dibuja como una tarjeta con su nombre y su tamaño.
 
 ## Formato de los ajustes
 
 `settings/hearth.lua`, guardado con `LuaSettings` desde `core/store.lua` (regla E1):
 
 ```lua
-{ schema_version = 1, start_as_home = true, full_refresh_every = 6, current_view = 1,
-  wallpaper = "ramitas.png",   -- nombre de archivo, o nil = sin fondo
-  reader_menu = true,          -- false = deja el menú de arriba original de KOReader
-  views = { { id = "v_8f3a", name = "Leyendo", cols = 4, rows = 6, wallpaper = nil, -- nil = el general
-              widgets = { { id = "w_19c2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } } }
+{ schema_version = 1, full_refresh_every = 6, current_view = 1,
+  views = { { id = "v1", name = "Leyendo", cols = 4, rows = 6,
+              widgets = { { id = "w2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } } }
 ```
+
+- `core/schema.lua` crea los valores de serie (las tres vistas de las demos), aplica las migraciones y repara un archivo dañado: quita lo que no se puede mostrar, como un widget fuera de su cuadrícula o encima de otro, y lo anota en el registro.
+- Los widgets de un tipo desconocido se conservan, por si los escribió una versión más nueva de Hearth.
+- Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
+- Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
+- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M7), `wallpaper` y `reader_menu` (M6), y `wallpaper` por vista (M6).
 
 ## Contrato de un widget
 
-Cada archivo de `hearth/widgets/` devuelve:
+Un tipo de widget se describe en tres sitios:
+
+- **`core/registry.lua`**, la lista fija de la regla D1: tipo, categoría (`books`, `stats`, `system` o `inspiration`) y tamaños mínimo, máximo y por defecto. Es pura, para que la cuadrícula y los ajustes se comprueben con busted sin cargar ninguna interfaz (regla A3). El campo `module` apunta al archivo del widget cuando exista.
+- **`widgets/names.lua`**: el nombre visible, traducido. Así una lista de widgets no tiene que cargarlos todos.
+- **`widgets/<tipo>.lua`** (desde el hito M3) devuelve:
 
 ```lua
-return { type = "clock_date", name = _("Clock"), category = "system", -- books|stats|system|inspiration
-         min_size = { w = 1, h = 1 }, max_size = { w = 4, h = 2 }, default_size = { w = 4, h = 1 },
-         needs = { "device" }, refresh = "minute",                     -- never|minute|on_show
+return { needs = { "device" }, refresh = "minute",           -- never|minute|on_show
          defaults = { format_24h = true },
-         build = function(ctx, rect, config) end,                       -- pura: devuelve el widget de KOReader
-         on_tap = nil, on_hold = nil, settings_menu = nil }             -- opcionales
+         build = function(ctx, rect, config) end,             -- pura: devuelve el widget de KOReader
+         on_tap = nil, on_hold = nil, settings_menu = nil }   -- opcionales
 ```
 
 ## Catálogo v1

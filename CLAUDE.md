@@ -23,7 +23,8 @@ Hearth (`hearth.koplugin`) es una pantalla de inicio para KOReader, pensada para
 ```bash
 make check    # formato + sintaxis LuaJIT + luacheck + busted: obligatorio antes de dar algo por hecho
 make fmt      # formatea con StyLua
-make smoke    # prueba automática sin ventana: abre Hearth, comprueba que queda arriba, captura y cierra
+make smoke    # prueba sin ventana: abre Hearth, desliza por las vistas, toca un punto, cierra,
+              # reinicia KOReader y comprueba que recuerda la vista; deja capturas en .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
 ```

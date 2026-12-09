@@ -1,12 +1,16 @@
 --[[--
 The only place where Hearth asks the e-ink screen to refresh (rule C5).
 
-"ui" when a view appears; "full" when a full-screen view goes away, to clear ghosting.
+"ui" when a view appears or changes; "full" when a full-screen view goes away and every few
+view changes, to clear the ghosting e-ink leaves behind.
 --]]
 
 local UIManager = require("ui/uimanager")
 
 local Refresh = {}
+
+-- View changes since KOReader started, to space out the full refreshes.
+local view_changes = 0
 
 --- Shows a full-screen Hearth widget (koreader/frontend/ui/uimanager.lua:156).
 ---@param widget table
@@ -18,6 +22,15 @@ end
 ---@param widget table
 function Refresh.close(widget)
     UIManager:close(widget, "full")
+end
+
+--- Repaints a Hearth screen whose view changed: "ui" usually, "full" every `every` changes
+--- (uimanager.lua:581).
+---@param widget table
+---@param every integer
+function Refresh.viewChanged(widget, every)
+    view_changes = view_changes + 1
+    UIManager:setDirty(widget, view_changes % every == 0 and "full" or "ui")
 end
 
 return Refresh
