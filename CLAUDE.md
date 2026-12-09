@@ -1,0 +1,37 @@
+# Hearth: instrucciones para trabajar en este repositorio
+
+Hearth (`hearth.koplugin`) es una pantalla de inicio para KOReader, pensada para un Kindle Basic 2024 (1072×1448, 300 ppi). Las reglas completas están en `docs/REGLAS.md` y la arquitectura, en `docs/ARQUITECTURA.md`.
+
+## Antes de escribir código
+
+- **El código de KOReader manda (A8).** Toda API se comprueba en `koreader/`, el submódulo fijado a la versión del Kindle, con `rg`. Lo ya comprobado está en `docs/KOREADER.md`; amplíalo cuando compruebes algo nuevo.
+- **Independencia (A7).** Nada de SimpleUI, Bookshelf ni Kindle Cozy: ni `require`, ni ajustes, ni recursos, ni código copiado. `spec/independence_spec.lua` lo vigila.
+- **Diseño:** el estilo B (Rincón) de las demos. Colores, medidas y fuentes salen solo de `hearth/theme/` (C1-C3).
+
+## Reglas que más se olvidan
+
+- `require` propios siempre como `"hearth/…"` (A1), en el orden de A5.
+- Medidas con `Tokens.px(n)`, donde `n` son píxeles de las demos (C2). Nunca píxeles a mano.
+- Nadie llama a `UIManager:setDirty` ni pasa tipos de refresco salvo `hearth/core/refresh.lua` (C5).
+- Solo Lua 5.1/LuaJIT: nada de `//`, operadores de bits, `utf8` ni `<const>` (B6).
+- Todo texto visible con `_()` y su traducción en `hearth/locale/es.lua` (F1, F2). `T` es `require("ffi/util").template`; los tokens de diseño se llaman `Tokens`.
+- En el explorador de archivos, `self.ui.document` es `nil` (E4).
+- Nunca se escriben datos dentro de `hearth.koplugin/` (E5).
+
+## Comandos
+
+```bash
+make check    # formato + sintaxis LuaJIT + luacheck + busted: obligatorio antes de dar algo por hecho
+make fmt      # formatea con StyLua
+make smoke    # prueba automática sin ventana: abre Hearth, comprueba que queda arriba, captura y cierra
+make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
+make deploy   # copia al Kindle por MTP con kindle-mtp
+```
+
+## Commits
+
+Conventional Commits, en inglés y en imperativo, en ramas `feat/…` o `fix/…` (G1). **Nunca** lleva líneas `Co-Authored-By` ni otras de atribución. Solo se hace commit o push cuando el usuario lo pide.
+
+## Al terminar una tarea
+
+Termina con el informe honesto de G3: sintaxis, luacheck, busted, escritorio, Kindle y las APIs verificadas con `archivo:línea`. Nunca digas que algo funciona en el Kindle sin haberlo probado allí.

@@ -1,0 +1,8 @@
+# Test profile for desktop KOReader (make run)
+.koreader-home/
+.koreader-smoke/
+# Release zips (make release)
+dist/
+# Screenshots stay on this computer only, capturas/ included (rule G2)
+*.png
+!hearth.koplugin/assets/**/*.png
