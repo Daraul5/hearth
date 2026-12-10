@@ -10,6 +10,7 @@ local Geom = require("ui/geometry")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local logger = require("logger")
 local Card = require("hearth/ui/components/card")
+local EditOverlay = require("hearth/ui/edit_overlay")
 local Grid = require("hearth/core/grid")
 local Names = require("hearth/widgets/names")
 local Placeholder = require("hearth/ui/components/placeholder")
@@ -40,10 +41,11 @@ end
 ---@param w integer
 ---@param h integer
 ---@param ctx table what widgets get (hearth/data/context.lua)
+---@param edit table|nil in the edit mode: selected (widget id or nil) and moving (boolean)
 ---@return table widget
 ---@return table[] rects screen rectangles, relative to the grid, of widgets that change every
 ---minute (the clock, the battery), so the home screen can refresh only those
-function ViewPage.build(view, w, h, ctx)
+function ViewPage.build(view, w, h, ctx, edit)
     local area = { x = 0, y = 0, w = w, h = h }
     local gap = Tokens.px(Tokens.size.gap)
     local spec = {
@@ -52,6 +54,14 @@ function ViewPage.build(view, w, h, ctx)
         -- (koreader/frontend/ui/widget/overlapgroup.lua:70): the grid keeps the user's layout.
         allow_mirroring = false,
     }
+    local function add(widgets)
+        for _, widget in ipairs(widgets) do
+            spec[#spec + 1] = widget
+        end
+    end
+    if edit then
+        add(EditOverlay.emptyCells(view, area, gap))
+    end
     local every_minute = {}
     for _, item in ipairs(view.widgets) do
         local rect = Grid.pixelRect(area, view, item, gap)
@@ -62,6 +72,9 @@ function ViewPage.build(view, w, h, ctx)
         if entry and entry.every_minute then
             every_minute[#every_minute + 1] = rect
         end
+    end
+    if edit then
+        add(EditOverlay.marks(view, area, gap, edit))
     end
     -- Children go in the constructor: OverlapGroup measures them in init (overlapgroup.lua:42).
     return OverlapGroup:new(spec), every_minute

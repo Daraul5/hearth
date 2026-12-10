@@ -12,10 +12,11 @@ hearth/
 │   ├── _meta.lua                # nombre visible y descripción (sin `name`: ver docs/KOREADER.md)
 │   ├── main.lua                 # registro en KOReader: menú, acción "hearth_show", ciclo de vida
 │   ├── hearth/                  # todos los módulos propios (regla A1)
-│   │   ├── core/    i18n · refresh · store · schema · registry · grid · wallpapers · compat
-│   │   ├── data/    books · stats · device · highlights · reading
-│   │   ├── ui/      home_screen · view_page · page_dots · edit_mode · widget_picker
-│   │   │            view_menu · quick_menu · wallpaper_layer · components/
+│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · wallpapers · compat
+│   │   ├── data/    books · stats · device · highlights · reading · library
+│   │   ├── ui/      home_screen · view_header · view_page · page_dots · toaster
+│   │   │            edit_mode · edit_bar · edit_overlay · widget_picker · view_menu · sheet_parts
+│   │   │            quick_menu · wallpaper_layer · library_screen · components/
 │   │   ├── theme/   tokens (colores, medidas, radios) · fonts (estilos de texto)
 │   │   ├── widgets/ un archivo por tipo de widget
 │   │   └── locale/  es.lua (traducciones)
@@ -27,15 +28,15 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M3) existen:
+Hoy (hito M4) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid` y `compat`;
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit` y `compat`;
 - `data/`: `books`, `device` y `context`;
-- `ui/`: `home_screen`, `view_page`, `page_dots` y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`);
+- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`);
 - `theme/`, `widgets/names.lua` y seis widgets: `clock_date`, `battery_wifi`, `shortcuts`, `current_book`, `recent_books` y `collection_shelf`;
-- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG).
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición).
 
-El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (hito M5) se dibujan como una tarjeta con su nombre y su tamaño.
+El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (hito M6) se dibujan como una tarjeta con su nombre y su tamaño.
 
 ## Formato de los ajustes
 
@@ -51,7 +52,7 @@ El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (h
 - Los widgets de un tipo desconocido se conservan, por si los escribió una versión más nueva de Hearth.
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
-- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M7), `wallpaper` y `reader_menu` (M6), y `wallpaper` por vista (M6).
+- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M8), `wallpaper` y `reader_menu` (M7), `wallpaper` por vista (M7), y el orden y el filtro de la biblioteca (M5).
 
 ## Contrato de un widget
 
@@ -97,13 +98,17 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
 
 - **Deslizar**: `home_screen` escucha los `Swipe` de toda la pantalla. Hacia el oeste pasa a la vista siguiente y hacia el este a la anterior; con la interfaz espejada se invierte con `BD`. Tocar un punto lleva a esa vista. No hay animación.
 - **Refresco del e-ink**: solo `core/refresh.lua` lo decide (regla C5):
-  - `"ui"` al mostrar algo o cambiar de vista;
+  - `"ui"` al mostrar algo, al cambiar de vista y en cada paso del modo edición;
   - `"full"` al cerrar una pantalla completa, cada N cambios de vista y al salir del modo edición.
-- **Modo edición**:
-  - se entra con una pulsación larga;
-  - se toca un widget y aparecen Mover, Ancho ±, Alto ±, Otra vista y Quitar;
-  - para mover, se toca la casilla de destino; si está ocupada por un widget del mismo tamaño, se intercambian;
-  - «Añadir widget» lo coloca en el primer hueco libre, y si no cabe crea una vista nueva.
+- **Modo edición** (hito M4):
+  - se entra con una pulsación larga en cualquier parte (si es sobre un widget, queda elegido) o con el lápiz de la cabecera; «Listo» sale, guarda y hace un refresco `"full"`;
+  - la barra de edición (`ui/edit_bar.lua`) sustituye a la cabecera y tiene tres estados: sin elegir («Añadir widget», «Vista»), con un widget elegido (Mover, Ancho −/+, Alto −/+, Otra vista, Quitar) y moviendo (cómo elegir la casilla, y «Cancelar»);
+  - la cuadrícula (`ui/edit_overlay.lua`) muestra las casillas libres punteadas, un contorno punteado en cada widget y uno grueso con la etiqueta «3×4» en el elegido; al mover, marca con «+» las casillas donde cabe y con flechas e «Intercambiar» las de un widget del mismo tamaño;
+  - las reglas son puras y tienen pruebas (`core/layout_edit.lua`): tamaños mínimo y máximo de cada tipo, choques, intercambio, añadir en el primer hueco (o al tamaño mínimo, o en una vista nueva), mandar a la vista siguiente, y crear, mover, cambiar la cuadrícula (de 2 a 6 columnas y de 3 a 8 filas, sin dejar widgets fuera), renombrar y borrar vistas;
+  - las hojas de abajo «Añadir widget» (`ui/widget_picker.lua`) y «Vista» (`ui/view_menu.lua`) se cierran con la X o tocando encima; el nombre se escribe con el `InputDialog` de KOReader; borrar una vista pide un segundo toque;
+  - cada paso se explica con un aviso (`ui/toaster.lua`) que se va solo a los 2,6 s, refrescando solo su rectángulo;
+  - mientras dura, `home_screen` mira cada gesto antes que sus widgets (`HomeScreen:interceptGesture`): los toques sobre la cuadrícula eligen y colocan en lugar de abrir libros, y una hoja abierta recibe sus gestos antes que la cuadrícula que tapa;
+  - el botón de la biblioteca sigue en la cabecera junto al lápiz, aunque las demos no lo tengan, para que siempre haya una salida aunque se quiten todos los accesos rápidos.
 - **Menú de arriba** (`ui/quick_menu.lua`), siempre **poco cargado**:
   - en el inicio solo lleva brillo, modo oscuro, Wi-Fi y girar;
   - en el lector añade la tarjeta del libro: portada, título, autor, capítulo, barra con el %, «Salir del libro» en esa misma fila, páginas que quedan y lectura de hoy;
@@ -116,4 +121,5 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - el texto nunca va directamente sobre la imagen (regla C7).
 - **Datos**: los módulos de `data/` cargan una vez por apertura lo que piden los widgets a través de `ctx`. Nunca se abre un documento. Las portadas salen solo de la caché de CoverBrowser; si falta, se dibuja una portada tipográfica.
 - **Reloj**: mientras Hearth está en pantalla, cada cambio de minuto renueva `ctx:device()` y redibuja; si la vista tiene reloj o batería, se refresca solo esa parte de la pantalla. Se detiene al dormir (`Suspend`) y al cerrar, y se pone al día al despertar (`Resume`).
-- **Pantalla de inicio** (hito M7): se muestra al arrancar y al cerrar un libro, según `start_as_home`.
+- **Biblioteca** (hito M5): una pestaña a pantalla completa con todos los libros que KOReader sabe abrir en su carpeta de inicio, en cuadrícula de portadas con su estado, páginas que se pasan con el dedo, orden, filtros y búsqueda. Tocar abre el libro; mantener pulsado muestra los botones de KOReader para ese libro. Se diseña primero en la demo (regla C9).
+- **Pantalla de inicio** (hito M8): se muestra al arrancar y al cerrar un libro, según `start_as_home`.

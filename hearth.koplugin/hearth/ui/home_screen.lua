@@ -1,12 +1,11 @@
 --[[--
 Hearth home screen: full-screen views of widgets, changed with a swipe and shown at once.
 
-Layout, from the demos: a header row (view title on the left; "1 / 3" and a round button on
-the right), the view's grid, and the page dots at the bottom. Swipe left for the next view and
-right for the previous one, or tap a dot. There is no animation, so e-ink leaves no ghosts.
-
-While on screen, the clock and the battery are brought up to date every minute, except while
-the device sleeps.
+Layout, from the demos: a header row (hearth/ui/view_header.lua), the view's grid, and the
+page dots. Swipe left for the next view and right for the previous one, or tap a dot. No
+animation, so e-ink leaves no ghosts. The clock and the battery are brought up to date every
+minute, except while the device sleeps. A long press, or the pencil, starts the edit mode
+(hearth/ui/edit_mode.lua), whose bar replaces the header.
 --]]
 
 local BD = require("ui/bidi")
@@ -16,23 +15,24 @@ local Dispatcher = require("dispatcher")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
-local HorizontalGroup = require("ui/widget/horizontalgroup")
-local HorizontalSpan = require("ui/widget/horizontalspan")
-local IconButton = require("ui/widget/iconbutton")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
-local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local logger = require("logger")
 local time = require("ui/time")
 local Context = require("hearth/data/context")
-local Fonts = require("hearth/theme/fonts")
+local EditBar = require("hearth/ui/edit_bar")
+local EditMode = require("hearth/ui/edit_mode")
+local Grid = require("hearth/core/grid")
+local LayoutEdit = require("hearth/core/layout_edit")
 local PageDots = require("hearth/ui/page_dots")
 local Refresh = require("hearth/core/refresh")
+local Toaster = require("hearth/ui/toaster")
 local Tokens = require("hearth/theme/tokens")
+local ViewHeader = require("hearth/ui/view_header")
 local ViewPage = require("hearth/ui/view_page")
-local T = require("ffi/util").template
+local _ = require("hearth/core/i18n").gettext
 
 local Screen = Device.screen
 
@@ -53,7 +53,7 @@ function HomeScreen:init()
     self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     -- Keys on devices that have them (koreader/frontend/device/input.lua:117-119).
     if Device:hasKeys() then
-        self.key_events.Close = { { Device.input.group.Back } }
+        self.key_events.Back = { { Device.input.group.Back } }
         self.key_events.NextView = { { Device.input.group.PgFwd } }
         self.key_events.PrevView = { { Device.input.group.PgBack } }
     end
@@ -65,6 +65,13 @@ function HomeScreen:init()
     self._tick = function()
         self:onMinuteTick()
     end
+    -- A toast that goes away by itself refreshes only where it was, and only when in sight.
+    self._toaster = Toaster.new(function(rect)
+        self:rebuild()
+        if rect and UIManager:getTopmostVisibleWidget() == self then
+            Refresh.region(self, rect)
+        end
+    end)
     self[1] = self:buildLayout()
     self:scheduleTick()
     -- Rule E3: under 1 s on the Kindle (koreader/frontend/ui/time.lua:149,164,300).
@@ -107,6 +114,10 @@ function HomeScreen:runAction(action_id)
 end
 
 function HomeScreen:handleEvent(event)
+    -- Gestures reach Hearth before its widgets do, so the edit mode can take them first.
+    if event.handler == "onGesture" and self:interceptGesture(event.args[1], event) then
+        return true
+    end
     if InputContainer.handleEvent(self, event) then
         return true
     end
@@ -126,10 +137,28 @@ function HomeScreen:buildLayout()
     local views = self.store:views()
     local index = self.store:currentIndex()
 
-    local header = self:buildHeader(views[index].name, index, #views, w - 2 * margin)
-    header.overlap_offset = { margin, Tokens.px(Tokens.size.header_top) }
-    local page, every_minute =
-        ViewPage.build(views[index], w - 2 * margin, h - top - bottom, self.ctx)
+    local header
+    if self._edit then
+        header = EditBar.build(self._edit, w - 2 * margin)
+        header.overlap_offset = { margin, Tokens.px(Tokens.size.edit_bar_top) }
+    else
+        header = ViewHeader.build(views[index].name, index, #views, w - 2 * margin, {
+            on_library = function()
+                self.ctx.actions.goToLibrary()
+            end,
+            on_edit = function()
+                self:enterEdit()
+            end,
+        })
+    end
+    header.overlap_offset = header.overlap_offset or { margin, Tokens.px(Tokens.size.header_top) }
+    local page, every_minute = ViewPage.build(
+        views[index],
+        w - 2 * margin,
+        h - top - bottom,
+        self.ctx,
+        self._edit and self._edit:gridState()
+    )
     page.overlap_offset = { margin, top }
     -- Screen area of the widgets that change every minute, for the minute tick.
     self._minute_region = nil
@@ -147,78 +176,104 @@ function HomeScreen:buildLayout()
     }
     dots.overlap_offset = { 0, h - bottom }
 
+    local layers = {
+        dimen = Geom:new { w = w, h = h },
+        allow_mirroring = false,
+        header,
+        page,
+        dots,
+    }
+    -- Kept to pass it gestures (HomeScreen:interceptGesture).
+    self._sheet = self._edit and self._edit:buildSheet(w, h)
+    layers[#layers + 1] = self._sheet
+    layers[#layers + 1] = self._toaster:build(w, h)
     return FrameContainer:new {
         background = Tokens.color.bg,
         bordersize = 0,
         padding = 0,
-        OverlapGroup:new {
-            dimen = Geom:new { w = w, h = h },
-            allow_mirroring = false,
-            header,
-            page,
-            dots,
-        },
+        OverlapGroup:new(layers),
     }
 end
 
---- Header row: the view title on the left; "index / count" and the round button on the right.
---- Both sit on the bottom edge of the row, as in the demos.
----@return table widget
-function HomeScreen:buildHeader(title, index, count, width)
-    local height = Tokens.px(Tokens.size.header_h)
-    local right = HorizontalGroup:new {
-        align = "center",
-        TextWidget:new {
-            text = T("%1 / %2", index, count),
-            face = Fonts.face("caption"),
-            fgcolor = Tokens.color.muted,
-        },
-        HorizontalSpan:new { width = Tokens.px(Tokens.size.header_gap) },
-        self:buildLibraryButton(),
-    }
-    local right_size = right:getSize()
-    local left = TextWidget:new {
-        text = title,
-        face = Fonts.face("title"),
-        bold = Fonts.bold("title"),
-        fgcolor = Tokens.color.ink,
-        max_width = width - right_size.w - Tokens.px(Tokens.size.gap),
-    }
-    left.overlap_offset = { 0, height - left:getSize().h }
-    right.overlap_offset = { width - right_size.w, height - right_size.h }
-    return OverlapGroup:new {
-        dimen = Geom:new { w = width, h = height },
-        allow_mirroring = false,
-        left,
-        right,
+--- Screen rectangle of the grid.
+---@return table with x, y, w and h
+function HomeScreen:gridArea()
+    local margin = Tokens.px(Tokens.size.margin)
+    local top = Tokens.px(Tokens.size.top)
+    return {
+        x = margin,
+        y = top,
+        w = self.dimen.w - 2 * margin,
+        h = self.dimen.h - top - Tokens.px(Tokens.size.bottom),
     }
 end
 
---- Round button that leaves Hearth for KOReader's file browser.
---- Provisional: in the demos this slot holds the edit pencil (milestone M4), and the library
---- moves to the shortcuts widget (M3).
----@return table widget
-function HomeScreen:buildLibraryButton()
-    local size = Tokens.px(Tokens.size.button_h)
-    local border = Tokens.px(Tokens.size.border)
-    local icon = Tokens.px(Tokens.size.icon)
-    return FrameContainer:new {
-        background = Tokens.color.card,
-        color = Tokens.color.line,
-        bordersize = border,
-        radius = math.floor(size / 2),
-        padding = 0,
-        -- The padding widens the tap area to the whole button (iconbutton.lua:62-74).
-        IconButton:new {
-            icon = "appbar.filebrowser",
-            width = icon,
-            height = icon,
-            padding = math.floor((size - 2 * border - icon) / 2),
-            callback = function()
-                self:onClose()
-            end,
-        },
-    }
+--- Gestures taken before the widgets get them: a long press starts the edit mode, and while
+--- it is on, the edit mode looks at every gesture first (EditMode:gesture).
+---@param ges table KOReader gesture (koreader/frontend/device/gesturedetector.lua)
+---@param event table the Gesture event that carries it
+---@return boolean taken
+function HomeScreen:interceptGesture(ges, event)
+    if self._edit then
+        return self._edit:gesture(ges, event, self._sheet)
+    end
+    if ges.ges == "hold" then
+        self:enterEdit(ges.pos)
+        return true
+    end
+    return false
+end
+
+--- Cell of the view on screen under a screen point, or nil.
+---@param pos table with x and y
+---@return integer|nil x, integer|nil y
+function HomeScreen:cellAt(pos)
+    local view = self.store:views()[self.store:currentIndex()]
+    return Grid.cellAt(self:gridArea(), view, pos.x, pos.y, Tokens.px(Tokens.size.gap))
+end
+
+--- Starts the edit mode, choosing the widget under `pos` if there is one.
+---@param pos table|nil screen point of a long press
+function HomeScreen:enterEdit(pos)
+    if not self.store:canEdit() then
+        self:say(_("These settings come from a newer Hearth: they cannot be edited here"))
+        return self:changed()
+    end
+    local selected
+    if pos then
+        local x, y = self:cellAt(pos)
+        local widget = x
+            and LayoutEdit.widgetAt(self.store:views()[self.store:currentIndex()], x, y)
+        selected = widget and widget.id
+    end
+    self._edit = EditMode.new(self, selected)
+    if not selected then
+        self:say(_("Edit mode: tap a widget to choose it"))
+    end
+    self:changed()
+    logger.dbg("Hearth: edit mode on")
+end
+
+--- Ends the edit mode: saves the views and clears the screen with a full refresh.
+function HomeScreen:leaveEdit()
+    self._edit = nil
+    self._toaster:clear()
+    self.store:flush()
+    self:rebuild()
+    Refresh.full(self)
+    logger.dbg("Hearth: edit mode off")
+end
+
+--- Rebuilds and repaints after a change of the edit mode.
+function HomeScreen:changed()
+    self:rebuild()
+    Refresh.changed(self)
+end
+
+--- Shows a toast with the next repaint (hearth/ui/toaster.lua).
+---@param text string
+function HomeScreen:say(text)
+    self._toaster:say(text)
 end
 
 --- Shows another view. Indexes out of range, and the view already on screen, do nothing.
@@ -230,6 +285,9 @@ function HomeScreen:showView(index)
         return false
     end
     store:setCurrentIndex(index)
+    if self._edit then
+        self._edit:viewShown()
+    end
     self:rebuild()
     Refresh.viewChanged(self, store:fullRefreshEvery())
     logger.dbg("Hearth: showing view", index)
@@ -304,6 +362,18 @@ function HomeScreen:onFlushSettings()
     self.store:flush()
 end
 
+--- The Back key, on devices that have one: closes a sheet, ends the edit mode, or closes Hearth.
+function HomeScreen:onBack()
+    if self._edit and self._edit.sheet then
+        self._edit:closeSheet()
+    elseif self._edit then
+        self:leaveEdit()
+    else
+        self:onClose()
+    end
+    return true
+end
+
 --- Closes the home screen and goes back to what was under it. Safe to call twice.
 function HomeScreen:onClose()
     if self._closed then
@@ -321,6 +391,7 @@ end
 --- tick and free the screen and the covers, which UIManager does not free.
 function HomeScreen:onCloseWidget()
     UIManager:unschedule(self._tick)
+    self._toaster:clear()
     self[1]:free()
     self.ctx:free()
 end

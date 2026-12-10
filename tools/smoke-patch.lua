@@ -10,7 +10,11 @@ and runs KOReader three times with the same profile:
 - phase "restart": opens Hearth again, to check that it remembers the last view, goes back to
   the first view and taps "Continue reading", which must open the last book in the reader;
 - phase "gallery": with tools/smoke-gallery.lua as settings, a screenshot of each view, where
-  every widget written so far appears at its smallest and largest sizes.
+  every widget written so far appears at its smallest and largest sizes;
+- phase "edit": from fresh settings, a long press chooses a widget, then the edit mode makes a
+  new view, adds "Reading now", makes it 3×4 and moves it;
+- phase "edit-restart": the new view is still there after a restart; it is renamed through
+  KOReader's text input and deleted with its confirmation.
 
 Never shipped.
 --]]
@@ -19,6 +23,7 @@ local Device = require("device")
 local Event = require("ui/event")
 local FileManager = require("apps/filemanager/filemanager")
 local Geom = require("ui/geometry")
+local InputDialog = require("ui/widget/inputdialog")
 local ReadCollection = require("readcollection")
 local ReaderUI = require("apps/reader/readerui")
 local UIManager = require("ui/uimanager")
@@ -114,18 +119,24 @@ local function leaveReader(page)
     UIManager:sendEvent(Event:new("Home"))
 end
 
--- Center of the painted tap area around the text `label`, found in the widget tree of `root`.
--- TapArea (hearth/ui/components/tap_area.lua) learns its position when painted.
-local function findTapTarget(root, label)
+-- Painted tap area around the `nth` text `label` (default the first), found in the widget tree
+-- of `root`: a Hearth TapArea (hearth/ui/components/tap_area.lua) or a KOReader Button
+-- (koreader/frontend/ui/widget/button.lua:247). Both learn their position when painted.
+local function findTapTarget(root, label, nth)
+    local seen = 0
     local function walk(widget, tap_area)
         if type(widget) ~= "table" then
             return nil
         end
-        if widget.ges_events and widget.ges_events.TapArea then
+        local events = widget.ges_events
+        if events and (events.TapArea or events.TapSelectButton) then
             tap_area = widget
         end
         if widget.text == label and tap_area then
-            return tap_area.dimen
+            seen = seen + 1
+            if seen == (nth or 1) then
+                return tap_area.dimen
+            end
         end
         for _, child in ipairs(widget) do
             local found = walk(child, tap_area)
@@ -138,15 +149,129 @@ local function findTapTarget(root, label)
     return walk(root, nil)
 end
 
--- Taps the Hearth button labeled `msgid` (in English; translated as the UI shows it).
-local function tapButton(msgid)
-    local label = require("hearth/core/i18n").gettext(msgid)
-    local target = findTapTarget(UIManager:getTopmostVisibleWidget(), label)
-    logger.info("Hearth smoke: button found: " .. msgid .. ":", target and "yes" or "no")
+-- The last button tapped, to tap the same place again.
+local last_target = nil
+
+-- The last text input shown: with its virtual keyboard on top, it is not the topmost widget,
+-- and taps go to the keyboard first (koreader/frontend/ui/uimanager.lua:884), so the test
+-- holds on to it and presses its buttons directly.
+local last_dialog = nil
+local showKeyboard = InputDialog.onShowKeyboard
+function InputDialog:onShowKeyboard(...)
+    last_dialog = self
+    return showKeyboard(self, ...)
+end
+
+-- Runs the callback of the KOReader Button labeled `label` inside `root`
+-- (koreader/frontend/ui/widget/button.lua:450).
+local function pressDialogButton(root, label)
+    local function walk(widget)
+        if type(widget) ~= "table" then
+            return nil
+        end
+        if widget.text == label and widget.callback then
+            return widget
+        end
+        for _, child in ipairs(widget) do
+            local found = walk(child)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local button = walk(root)
+    logger.info("Hearth smoke: dialog button found: " .. label .. ":", button and "yes" or "no")
+    if button then
+        button.callback()
+    end
+end
+
+local function tapAt(target)
+    local pos = Geom:new { x = target.x + target.w / 2, y = target.y + target.h / 2, w = 0, h = 0 }
+    gesture { ges = "tap", pos = pos }
+end
+
+-- Taps the button whose text is `label`, as shown on screen.
+local function tapText(label, nth, name)
+    local target = findTapTarget(UIManager:getTopmostVisibleWidget(), label, nth)
+    logger.info("Hearth smoke: button found: " .. (name or label) .. ":", target and "yes" or "no")
     if target then
-        local pos =
-            Geom:new { x = target.x + target.w / 2, y = target.y + target.h / 2, w = 0, h = 0 }
-        gesture { ges = "tap", pos = pos }
+        last_target = target:copy()
+        tapAt(target)
+    end
+end
+
+-- Taps the Hearth button labeled `msgid` (in English; translated as the UI shows it); the
+-- `nth` one when several share it, like the − and + of the edit mode.
+local function tapButton(msgid, nth)
+    tapText(require("hearth/core/i18n").gettext(msgid), nth, msgid)
+end
+
+-- Hearth's home screen, when it is on top.
+local function hearth()
+    local top = UIManager:getTopmostVisibleWidget()
+    return top and top.name == "hearth_home" and top or nil
+end
+
+-- The view on screen.
+local function currentView()
+    local store = hearth().store
+    return store:views()[store:currentIndex()]
+end
+
+-- A press of kind "tap" or "hold" on the center of cell (x, y) of the view on screen.
+local function pressCell(kind, x, y)
+    local Grid = require("hearth/core/grid")
+    local Tokens = require("hearth/theme/tokens")
+    local cell = { x = x, y = y, w = 1, h = 1 }
+    local rect =
+        Grid.pixelRect(hearth():gridArea(), currentView(), cell, Tokens.px(Tokens.size.gap))
+    gesture { ges = kind, pos = Geom:new { x = rect.x + rect.w / 2, y = rect.y + rect.h / 2 } }
+end
+
+-- Logs how many views there are, the widgets of the one on screen ("type x,y wxh") and its
+-- name: "4 views: current_book 2,3 3x4 (View 4)".
+local function logWidgets(label)
+    local view = currentView()
+    local parts = {}
+    for i, widget in ipairs(view.widgets) do
+        parts[i] =
+            string.format("%s %d,%d %dx%d", widget.type, widget.x, widget.y, widget.w, widget.h)
+    end
+    logger.info(
+        "Hearth smoke: widgets "
+            .. label
+            .. ": "
+            .. #hearth().store:views()
+            .. " views: "
+            .. table.concat(parts, "; ")
+            .. " ("
+            .. view.name
+            .. ")"
+    )
+end
+
+-- Logs the state of the edit mode: chosen widget, moving, open sheet; or "off".
+local function logEdit(label)
+    local home = hearth()
+    local edit = home and home._edit
+    local state = edit
+            and string.format(
+                "%s moving=%s sheet=%s",
+                edit.selected or "none",
+                tostring(edit.moving),
+                edit.sheet or "none"
+            )
+        or "off"
+    local toast = home and home._toaster.text
+    logger.info(
+        "Hearth smoke: edit " .. label .. ":",
+        state,
+        "toast=" .. (toast and "shown" or "none")
+    )
+    if toast then
+        logger.info("Hearth smoke: toast:", toast)
     end
 end
 
@@ -277,6 +402,125 @@ local STEPS = {
     },
 }
 
+STEPS.edit = {
+    open,
+    function()
+        logView("after opening")
+        -- Default view 1: "Reading now" covers rows 2 to 4.
+        pressCell("hold", 2, 3)
+    end,
+    function()
+        shot("e1-hold-chooses")
+        logEdit("after the long press")
+        tapButton("Move")
+    end,
+    function()
+        -- View 1 is full: there is no cell to move it to, and a toast says so.
+        shot("e2-no-room-to-move")
+        logEdit("after Move")
+        pressCell("tap", 2, 3)
+    end,
+    function()
+        shot("e3-nothing-chosen")
+        logEdit("after tapping it again")
+        tapButton("View")
+    end,
+    function()
+        shot("e4-view-sheet")
+        logEdit("after View")
+        tapButton("New view")
+    end,
+    function()
+        shot("e5-new-view")
+        logView("after New view")
+        tapButton("Add widget")
+    end,
+    function()
+        shot("e6-add-sheet")
+        tapButton("Reading now")
+    end,
+    function()
+        shot("e7-added")
+        logWidgets("after adding")
+        tapButton("−", 1) -- narrower
+    end,
+    function()
+        tapButton("+", 2) -- taller
+    end,
+    function()
+        shot("e8-three-by-four")
+        logWidgets("after resizing")
+        tapButton("Move")
+    end,
+    function()
+        shot("e9-moving")
+        logEdit("after Move")
+        -- The busiest edit screen: dashed cells, outlines, badge and move targets.
+        local start = time.now()
+        hearth():paintTo(Screen.bb, 0, 0)
+        logger.info("Hearth smoke: edit screen painted in", time.to_ms(time.since(start)), "ms")
+        pressCell("tap", 2, 3)
+    end,
+    function()
+        shot("e10-moved")
+        logWidgets("after moving")
+        tapButton("Done")
+    end,
+    function()
+        shot("e11-done")
+        logEdit("after Done")
+        close()
+    end,
+    function()
+        logger.info("Hearth smoke: on top after closing:", topName())
+    end,
+}
+
+STEPS["edit-restart"] = {
+    open,
+    function()
+        logView("after opening")
+        logWidgets("after the restart")
+        shot("e12-after-restart")
+        pressCell("hold", 1, 1) -- a free cell: nothing chosen
+    end,
+    function()
+        logEdit("after the long press")
+        tapButton("View")
+    end,
+    function()
+        tapText(currentView().name, 1, "view name")
+    end,
+    function()
+        shot("e13-rename-dialog")
+        logger.info("Hearth smoke: text input open:", last_dialog and "yes" or "no")
+        -- koreader/frontend/ui/widget/inputdialog.lua:594
+        last_dialog:setInputText("Por la noche")
+        pressDialogButton(last_dialog, require("hearth/core/i18n").gettext("Save"))
+    end,
+    function()
+        shot("e14-renamed")
+        logWidgets("after renaming")
+        tapButton("Delete view")
+    end,
+    function()
+        shot("e15-confirm-delete")
+        tapAt(last_target)
+    end,
+    function()
+        shot("e16-deleted")
+        logView("after deleting")
+        logWidgets("after deleting")
+        tapButton("Done")
+    end,
+    function()
+        close()
+    end,
+    function()
+        logger.info("Hearth smoke: on top after closing:", topName())
+    end,
+}
+
 local steps = assert(STEPS[phase], "unknown HEARTH_SMOKE_PHASE")
 
 local function run(i)
@@ -286,8 +530,8 @@ local function run(i)
         return
     end
     steps[i]()
-    -- Opening a book takes longer than a swipe; one pace for every step keeps it simple.
-    UIManager:scheduleIn(2.5, function()
+    -- Opening a book takes longer than a swipe; one pace per phase keeps it simple.
+    UIManager:scheduleIn(phase:find("^edit") and 1.5 or 2.5, function()
         run(i + 1)
     end)
 end

@@ -65,4 +65,17 @@ describe("Grid", function()
         local two = Grid.pixelRect(area, v, { x = 1, y = 1, w = 2, h = 1 }, 24)
         assert.are.equal(2 * one.w + 24, two.w)
     end)
+
+    it("finds the cell under a point, gaps going to the nearest cell", function()
+        local area = { x = 48, y = 176, w = 976, h = 1160 }
+        local v = view(4, 6)
+        local first = Grid.pixelRect(area, v, { x = 1, y = 1, w = 1, h = 1 }, 24)
+        assert.are.same({ 1, 1 }, { Grid.cellAt(area, v, first.x, first.y, 24) })
+        -- Just past the first cell, in the first half of the gap, then in the second half.
+        assert.are.same({ 1, 1 }, { Grid.cellAt(area, v, first.x + first.w + 5, first.y, 24) })
+        assert.are.same({ 2, 1 }, { Grid.cellAt(area, v, first.x + first.w + 20, first.y, 24) })
+        assert.are.same({ 4, 6 }, { Grid.cellAt(area, v, 48 + 975, 176 + 1159, 24) })
+        assert.is_nil(Grid.cellAt(area, v, 47, 300, 24))
+        assert.is_nil(Grid.cellAt(area, v, 500, 176 + 1160, 24))
+    end)
 end)

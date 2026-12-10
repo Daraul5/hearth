@@ -85,6 +85,38 @@ cp tools/smoke-gallery.lua "$home/settings/hearth.lua"
 run_phase gallery
 expect_in_order "Hearth smoke: on top after closing: filemanager"
 
+# Edit mode, from fresh settings: the milestone M4 check (a 3×4 widget in a new view).
+rm "$home/settings/hearth.lua"
+run_phase edit
+expect_in_order \
+    "Hearth smoke: view after opening: 1" \
+    "Hearth smoke: edit after the long press: w2 moving=false sheet=none" \
+    "Hearth smoke: edit after Move: w2 moving=false sheet=none toast=shown" \
+    "Hearth smoke: edit after tapping it again: none moving=false sheet=none" \
+    "Hearth smoke: edit after View: none moving=false sheet=view" \
+    "Hearth smoke: view after New view: 2" \
+    "Hearth smoke: button found: Reading now: yes" \
+    "Hearth smoke: widgets after adding: 4 views: current_book 1,1 4x3 (" \
+    "Hearth smoke: widgets after resizing: 4 views: current_book 1,1 3x4 (" \
+    "Hearth smoke: edit after Move: w14 moving=true sheet=none" \
+    "Hearth smoke: widgets after moving: 4 views: current_book 2,3 3x4 (" \
+    "Hearth smoke: edit after Done: off" \
+    "Hearth smoke: on top after closing: filemanager"
+
+# The new view survives a restart; then it is renamed and deleted.
+run_phase edit-restart
+expect_in_order \
+    "Hearth smoke: view after opening: 2" \
+    "Hearth smoke: widgets after the restart: 4 views: current_book 2,3 3x4 (" \
+    "Hearth smoke: edit after the long press: none moving=false sheet=none" \
+    "Hearth smoke: button found: view name: yes" \
+    "Hearth smoke: text input open: yes" \
+    "Hearth smoke: widgets after renaming: 4 views: current_book 2,3 3x4 (Por la noche)" \
+    "Hearth smoke: button found: Delete view: yes" \
+    "Hearth smoke: view after deleting: 1" \
+    "Hearth smoke: widgets after deleting: 3 views: " \
+    "Hearth smoke: on top after closing: filemanager"
+
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2
     exit 1

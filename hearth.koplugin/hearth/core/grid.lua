@@ -86,4 +86,26 @@ function Grid.pixelRect(area, view, rect, gap)
     return { x = left, y = top, w = right - left, h = bottom - top }
 end
 
+--- The cell under the screen point (px, py), or nil outside the grid. A point on a gap
+--- counts for the nearest cell.
+---@param area table with x, y, w and h in pixels
+---@param view table with cols and rows
+---@param gap integer pixels between cells
+---@return integer|nil x, integer|nil y the column and the row
+function Grid.cellAt(area, view, px, py, gap)
+    if px < area.x or py < area.y or px >= area.x + area.w or py >= area.y + area.h then
+        return nil
+    end
+    local function track(origin, length, count, pos)
+        local found = 1
+        for i = 2, count do
+            if trackStart(origin, length, gap, count, i) - gap / 2 <= pos then
+                found = i
+            end
+        end
+        return found
+    end
+    return track(area.x, area.w, view.cols, px), track(area.y, area.h, view.rows, py)
+end
+
 return Grid

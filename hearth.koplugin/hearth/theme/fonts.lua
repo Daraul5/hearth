@@ -19,6 +19,7 @@ local CAVEAT_FALLBACK = "NotoSerif-Bold.ttf"
 -- Sizes are design pixels (see hearth/theme/tokens.lua), from the demos.
 local STYLES = {
     title = { caveat = true, size = 80, bold = true }, -- view title
+    sheet_title = { caveat = true, size = 64, bold = true }, -- title of a bottom sheet
     label = { caveat = true, size = 38, bold = true }, -- small heading inside a widget
     numeral = { caveat = true, size = 60, bold = true }, -- big numbers: the clock, minutes read
     hand = { caveat = true, size = 40 }, -- handwritten notes and phrases
@@ -29,6 +30,11 @@ local STYLES = {
     strong = { file = "NotoSerif-Bold.ttf", size = 28 }, -- figures such as "84 %"
     caption = { file = "NotoSans-Regular.ttf", size = 24 },
     button = { file = "NotoSans-Bold.ttf", size = 26 },
+    edit_title = { file = "NotoSans-Bold.ttf", size = 30 }, -- first line of the edit bar
+    step = { file = "NotoSans-Bold.ttf", size = 34 }, -- − and + of the edit mode
+    control = { file = "NotoSans-Bold.ttf", size = 24 }, -- edit mode buttons, values, badge
+    hint = { file = "NotoSans-Regular.ttf", size = 26 }, -- longer help line of the edit bar
+    field = { file = "NotoSans-Regular.ttf", size = 30 }, -- text of an input field
 }
 
 local caveat_name = nil

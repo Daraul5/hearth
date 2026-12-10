@@ -77,6 +77,17 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
 - **Abrir un libro:** `filemanagerutil.openFile(ui, archivo)` (`frontend/apps/filemanager/filemanagerutil.lua:442`) sirve en el explorador y en el lector; si el libro ya está abierto, no hace nada. Abre donde se dejó (comprobado en `make smoke`: página 4 de 25).
 - **Dispositivo:** `Device:hasBattery()`, `hasWifiToggle()` y `hasFrontlight()` (`frontend/device/generic/device.lua:89,101,109`); `getPowerDevice()` (`device.lua:389`) da `getCapacity()`, `isCharging()` y `frontlightIntensity()` (`frontend/device/generic/powerd.lua:252,270,126`); `NetworkMgr:isWifiOn()` (`frontend/ui/network/manager.lua:182`). En el escritorio no hay Wi-Fi ni luz, así que solo se ve la batería.
 
+## Modo edición
+
+- **Orden de los eventos:** un contenedor pasa cada evento a sus hijos en orden, del primero al último, y para en el primero que lo consume (`frontend/ui/widget/container/widgetcontainer.lua:80-89`); después prueba sus propios manejadores (`widgetcontainer.lua:100-107`). En un `OverlapGroup` el último hijo se pinta encima, pero el primero recibe antes los toques: por eso `home_screen` pasa los gestos de una hoja abierta directamente a la hoja.
+- **Gestos:** llegan como `Event:new("Gesture", ges)`, con `handler = "onGesture"` y `args = { ges }` (`frontend/ui/event.lua:32-33`); `ges.ges` es `"tap"`, `"hold"`, `"swipe"`…, y `ges.pos` la posición. `InputContainer:onGesture` prueba primero sus zonas y luego sus `ges_events` (`frontend/ui/widget/container/inputcontainer.lua:259-278`). Como `HomeScreen:handleEvent` es lo primero que recibe el gesto, puede quedárselo antes que cualquier widget.
+- **Solo el widget de arriba** recibe un evento enviado con `UIManager:sendEvent`, salvo los marcados como siempre activos (`frontend/ui/uimanager.lua:884`). Con el teclado virtual abierto, el de arriba es el teclado: la prueba de humo pulsa los botones del `InputDialog` llamando a su `callback` (`frontend/ui/widget/button.lua:450`).
+- **Pedir un texto:** `InputDialog:new{ title, input, buttons }`, después `UIManager:show(dialog)` y `dialog:onShowKeyboard()` (`frontend/ui/widget/inputdialog.lua:638`), como en `frontend/apps/filemanager/filemanagercollection.lua:1371-1401`. `getInputText()` y `setInputText()` en `inputdialog.lua:581,594`. Al cerrarse refresca él solo su zona (`inputdialog.lua:631-636`).
+- **Dibujar a mano:** `bb:paintRect(x, y, w, h, color)` (`base/ffi/blitbuffer.lua:1704`), `bb:paintBorder(x, y, w, h, grosor, color, radio)` (`blitbuffer.lua:2096`; siempre los cuatro lados) y `bb:paintRoundedRect(x, y, w, h, color, radio)` (`blitbuffer.lua:2169`). KOReader no tiene líneas discontinuas: `ui/components/outline.lua` las pinta con rectángulos pequeños, esquinas incluidas, y `ui/components/sheet.lua` pinta la hoja con solo el borde de arriba.
+- **`FrameContainer`** no pinta fondo si `background` es `nil`, que es su valor de serie (`frontend/ui/widget/container/framecontainer.lua:27-28,104`).
+- **`OverlapGroup`** acepta `overlap_offset` negativos: el contorno de un widget de la primera columna sale un poco por la izquierda de la cuadrícula (`frontend/ui/widget/overlapgroup.lua:58,82`).
+- **Iconos sobre un botón relleno:** `ImageWidget` con `invert = true` invierte su rectángulo al pintarse (`frontend/ui/widget/imagewidget.lua:567`), así el icono negro sale claro sobre la tinta.
+
 ## Menús, acciones y traducciones
 
 - **Acciones:** `Dispatcher:registerAction(id, { category, event, title, general = true })` (`frontend/dispatcher.lua:660`). Las categorías están documentadas en `dispatcher.lua:11-27`.
@@ -90,4 +101,4 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
 
 ## Arranque
 
-- `start_with` decide con qué arranca KOReader (`reader.lua:255`). Hearth se mostrará como pantalla de inicio en el hito M7; antes hay que estudiar ese punto.
+- `start_with` decide con qué arranca KOReader (`reader.lua:255`). Hearth se mostrará como pantalla de inicio en el hito M8; antes hay que estudiar ese punto.

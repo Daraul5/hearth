@@ -29,6 +29,8 @@ Tokens.color = {
     bar_past = Blitbuffer.COLOR_GRAY_9,
     cover = Blitbuffer.COLOR_GRAY_2, -- typographic cover, when a book has no cached cover
     cover_ink = Blitbuffer.COLOR_WHITE, -- text and inner frame on a typographic cover
+    off_ink = Blitbuffer.COLOR_GRAY_9, -- text of a button that cannot be used now
+    off_line = Blitbuffer.COLOR_LIGHT_GRAY, -- border of a button that cannot be used now
 }
 
 -- Sizes in design pixels (demos at 1072 px wide). Use them through Tokens.px().
@@ -55,6 +57,49 @@ Tokens.size = {
     cover_inset = 14, -- distance from a typographic cover's edge to its inner frame
     bar_h = 20, -- progress bar height
     small_gap = 12, -- space between lines inside a widget
+    button_small_h = 52, -- "Done" and "Cancel" in the edit bar
+    square_button = 60, -- the − and + buttons
+    button_icon = 26, -- icon inside a pill button
+    button_gap = 8, -- between the icon and the text of a button, and between buttons
+    edit_line = 3, -- dashed lines of the edit mode: empty cells and widget outlines
+    edit_offset = 8, -- distance from a widget to its outline in the edit mode
+    selected_line = 6, -- solid outline of the selected widget
+    cell_radius = 16, -- corners of the dashed cells
+    move_line = 4, -- dashed border of a cell a widget can move to
+    dash = 10, -- length of a dash
+    dash_gap = 8, -- space between dashes
+    badge_lift = 26, -- the size badge sits this much above the selected widget
+    badge_inset = 18, -- and this much in from its right edge
+    sheet_line = 4, -- top border of a bottom sheet
+    sheet_radius = 40, -- top corners of a bottom sheet
+    sheet_pad_top = 36, -- space above a sheet's title
+    sheet_gap = 24, -- between the blocks of a sheet
+    button_small_pad = 22, -- horizontal padding of a small button
+    control_pad = 14, -- horizontal padding of the edit mode buttons
+    edit_row_gap = 12, -- between the buttons of the edit bar
+    -- Top of the edit bar: higher than the view title, so that its buttons stay clear of the
+    -- outline (offset 8 + line 6) and the size badge (26 up) of a chosen widget in the first
+    -- row. Moved up after trying it on the Kindle (2026-12-09).
+    edit_bar_top = 8,
+    edit_title_gap = 8, -- between the two rows of the edit bar
+    control_gap = 4, -- between a − or + button and its value
+    value_w = 92, -- room for a value such as "Width 3" between − and +
+    grid_value_w = 160, -- room for "4 columns" in the view sheet
+    grid_controls_gap = 32, -- between the columns and the rows controls
+    label_gap = 10, -- between a label of a sheet and what it names
+    catalog_button_h = 80, -- buttons of the "Add widget" sheet
+    catalog_pad = 20, -- their horizontal padding
+    field_h = 80, -- name field of the view sheet
+    field_pad = 20, -- its horizontal padding
+    toast_max_w = 880, -- widest toast
+    toast_pad_v = 18, -- toast padding above and below
+    toast_pad_h = 32, -- and on the sides
+    toast_bottom = 124, -- from the bottom of the screen to the toast
+    badge_pad_v = 6, -- size badge padding above and below
+    badge_pad_h = 14, -- and on the sides
+    move_icon = 44, -- "+" of a cell a widget can move to
+    swap_icon = 48, -- arrows of a cell where it would trade places
+    swap_gap = 6, -- between those arrows and "Swap"
 }
 
 -- Book spines of the shelf widget, repeated in this order: width (design px), height (share of

@@ -82,6 +82,18 @@ function Store:setCurrentIndex(index)
     end
 end
 
+--- Marks the views as changed by the edit mode, which edits the tables of Store:views() in
+--- place; they are written on the next flush.
+function Store:markChanged()
+    self._dirty = true
+end
+
+--- Whether the settings may be changed: not when they come from a newer Hearth.
+---@return boolean
+function Store:canEdit()
+    return not self._read_only
+end
+
 ---@return integer view changes between two full e-ink refreshes
 function Store:fullRefreshEvery()
     return self._data.full_refresh_every

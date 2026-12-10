@@ -12,7 +12,9 @@ local Schema = {}
 Schema.VERSION = 1
 -- How many view changes between two full e-ink refreshes, as in the demos.
 Schema.FULL_REFRESH_EVERY = 6
-local DEFAULT_COLS, DEFAULT_ROWS = 4, 6
+-- Grid of the default views, and of every new view.
+Schema.DEFAULT_COLS, Schema.DEFAULT_ROWS = 4, 6
+local DEFAULT_COLS, DEFAULT_ROWS = Schema.DEFAULT_COLS, Schema.DEFAULT_ROWS
 
 -- MIGRATIONS[n] turns a version n - 1 table into a version n one, in place.
 -- Version 1 is the first format, so there is nothing to migrate yet.

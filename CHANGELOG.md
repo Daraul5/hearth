@@ -3,6 +3,17 @@
 ## Sin publicar
 
 ### Añadido
+- Modo edición y gestión de vistas (hito M4), como en las demos:
+  - se entra manteniendo pulsado (si es sobre un widget, queda elegido) o con el lápiz de la cabecera; «Listo» sale, guarda y limpia la pantalla con un refresco completo;
+  - casillas libres punteadas, un contorno en cada widget y, en el elegido, un contorno grueso con su tamaño («3×4»);
+  - con un widget elegido: Mover (las casillas posibles se marcan con «+», o con «Intercambiar» si hay otro del mismo tamaño), Ancho −/+, Alto −/+ dentro de los límites de su tipo, Otra vista y Quitar;
+  - «Añadir widget»: todos los tipos por categoría con su rango de tamaños; va al primer hueco libre con su tamaño de serie, o al mínimo, o a una vista nueva si no cabe;
+  - «Vista»: renombrarla (con el teclado de KOReader), crear una nueva, moverla a la izquierda o a la derecha, cambiar su cuadrícula (de 2 a 6 columnas y de 3 a 8 filas, sin dejar widgets fuera) y borrarla con un segundo toque;
+  - cada paso se explica con un aviso breve abajo, que se va solo;
+  - la barra de edición va un poco más arriba que el título de la vista, para no chocar con el contorno ni con la etiqueta de tamaño de un widget elegido en la primera fila (ajuste tras probarlo en el Kindle);
+  - la cabecera tiene ahora el lápiz y, a su lado, el botón de la biblioteca, que se queda para que siempre haya una salida aunque se quiten los accesos rápidos.
+- Reglas del modo edición puras y con tests (`spec/layout_edit_spec.lua`), y búsqueda de la casilla bajo un toque (`spec/grid_spec.lua`).
+- `make smoke` ahora también prueba el modo edición en dos fases: mantener pulsado, mover sin sitio, crear una vista, añadir «Leyendo ahora», dejarlo en 3×4 y moverlo; y, tras reiniciar, que la vista sigue ahí, renombrarla y borrarla.
 - Widgets de Sistema y de Libros (hito M3):
   - **Reloj y fecha**: grande, con el día y la fecha a la derecha, o compacto con la fecha corta («mié, 9 dic»); respeta el ajuste de 12 o 24 horas de KOReader y se pone al día cada minuto;
   - **Batería y Wi-Fi**: batería, Wi-Fi y luz según el espacio; lo que el aparato no tenga no se muestra;
@@ -18,7 +29,7 @@
   - tres vistas de serie, las de las demos: «Leyendo», «Mi progreso» y «Calma»;
   - deslizar a la izquierda o a la derecha cambia de vista al instante, sin animación; también se puede tocar un punto de abajo;
   - cabecera con el nombre de la vista, «1 / 3» y un botón redondo que vuelve a la biblioteca (provisional hasta los hitos M3 y M4);
-  - cada widget se ve como una tarjeta con su nombre y su tamaño, hasta que se programe en los hitos M3 y M5;
+  - cada widget se ve como una tarjeta con su nombre y su tamaño, hasta que se programe en los hitos M3 y M6;
   - un refresco completo de la pantalla cada 6 cambios de vista, para limpiar los fantasmas del e-ink.
 - Ajustes propios en `settings/hearth.lua`: recuerda la última vista al reiniciar. Se reparan solos si el archivo está dañado, y los de una versión más nueva de Hearth no se sobrescriben.
 - Cuadrícula y catálogo de widgets con sus tamaños, con tests (`spec/grid_spec.lua`, `spec/schema_spec.lua`, `spec/store_spec.lua`).
@@ -40,3 +51,4 @@
 - Hito M1: la pantalla de bienvenida se ve igual que en el escritorio (2026-12-09).
 - Hito M2: se desliza entre las tres vistas, los puntos funcionan y recuerda la vista tras reiniciar KOReader (2026-12-09).
 - Hito M3: los widgets de Sistema y de Libros funcionan, y «Continuar leyendo» abre el libro donde se dejó (2026-12-09).
+- Hito M4: el modo edición funciona: se crea una vista, se coloca un widget 3×4 y se conserva al reiniciar; la barra de edición se subió para no chocar con el widget elegido de la primera fila (2026-12-09).
