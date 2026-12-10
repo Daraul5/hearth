@@ -25,8 +25,9 @@ make check    # formato + sintaxis LuaJIT + luacheck + busted: obligatorio antes
 make fmt      # formatea con StyLua
 make smoke    # prueba sin ventana: lee dos libros de prueba, abre Hearth, desliza, toca un punto,
               # reinicia y comprueba la vista, toca «Historial» y «Continuar leyendo», dibuja una
-              # galería con cada widget en varios tamaños y recorre el modo edición (vista nueva,
-              # widget 3×4, renombrar y borrar); capturas en .koreader-smoke/shots/
+              # galería con cada widget en varios tamaños, recorre el modo edición (vista nueva,
+              # widget 3×4, renombrar y borrar) y la biblioteca con 16 libros (páginas, filtro,
+              # orden, lista, hoja de un libro, búsqueda, abrir); capturas en .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
 ```

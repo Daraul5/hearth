@@ -6,6 +6,7 @@ Each function says why it is needed and which KOReader version it was checked ag
 
 local FontList = require("fontlist")
 local ffiUtil = require("ffi/util")
+local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
 local Compat = {}
@@ -43,6 +44,29 @@ function Compat.assetFontName(file)
     return string.rep("../", depth) .. font:sub(2)
 end
 
+--- What a folder holds: `{ name, path, attr }` for each entry but "." and "..", with
+--- `lfs.attributes` (which follows links). A folder that cannot be read (no permission) holds
+--- nothing: `lfs.dir` raises an error for it, and KOReader's file browser and file search read
+--- that the same way (koreader/frontend/ui/widget/filechooser.lua:114-116,
+--- apps/filemanager/filemanagerfilesearcher.lua:200-201). An expected answer, not an error to
+--- hide (rule B5).
+---@param folder string
+---@return table[]
+function Compat.folderEntries(folder)
+    local entries = {}
+    local ok, iter, dir_obj = pcall(lfs.dir, folder)
+    if not ok then
+        return entries
+    end
+    for name in iter, dir_obj do
+        if name ~= "." and name ~= ".." then
+            local path = folder == "/" and "/" .. name or folder .. "/" .. name
+            entries[#entries + 1] = { name = name, path = path, attr = lfs.attributes(path) or {} }
+        end
+    end
+    return entries
+end
+
 local cover_cache = nil
 
 --- CoverBrowser's cover cache (plugins/coverbrowser.koplugin/bookinfomanager.lua), or false when
@@ -56,6 +80,41 @@ function Compat.coverCache()
         cover_cache = ok and module or false
     end
     return cover_cache
+end
+
+--- Whether CoverBrowser has never looked at a book: no row for it in its cache yet
+--- (plugins/coverbrowser.koplugin/bookinfomanager.lua:358). False when CoverBrowser is off.
+---@param file string
+---@return boolean
+function Compat.bookInfoMissing(file)
+    local cache = Compat.coverCache()
+    return cache and cache:getBookInfo(file, false) == nil or false
+end
+
+--- Asks CoverBrowser to read the covers and titles of `files` in a background process, as its
+--- mosaic view does for the books on screen (plugins/coverbrowser.koplugin/covermenu.lua:110-
+--- 121, bookinfomanager.lua:689). Covers are kept at most `max_w` × `max_h`.
+---@param files string[]
+---@param max_w integer
+---@param max_h integer
+---@return boolean started
+function Compat.extractBookInfo(files, max_w, max_h)
+    local cache = Compat.coverCache()
+    if not cache or #files == 0 then
+        return false
+    end
+    local jobs = {}
+    for i, file in ipairs(files) do
+        jobs[i] = { filepath = file, cover_specs = { max_cover_w = max_w, max_cover_h = max_h } }
+    end
+    return cache:extractInBackground(jobs) == true
+end
+
+--- Whether CoverBrowser's background process is still running (bookinfomanager.lua:685).
+---@return boolean
+function Compat.extractingBookInfo()
+    local cache = Compat.coverCache()
+    return cache and cache:isExtractingInBackground() or false
 end
 
 return Compat

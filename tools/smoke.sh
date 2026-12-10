@@ -15,10 +15,14 @@ cp tools/smoke-patch.lua "$home/patches/2-hearth-smoke.lua"
 # Two small sample books (fictional titles), for the history, the current book and favorites.
 python3 -I tools/sample-epub.py "$home/books/letters-from-the-lighthouse.epub" "Letters from the Lighthouse" "Tomás Herrera"
 python3 -I tools/sample-epub.py "$home/books/the-garden-of-hours.epub" "The Garden of Hours" "Ana Lucía Ríos"
-# debug = true shows Hearth's logger.dbg lines (koreader/reader.lua:73).
-printf 'return {\n    ["language"] = "%s",\n    ["debug"] = true,\n}\n' "$lang" > "$home/settings.reader.lua"
+# debug = true shows Hearth's logger.dbg lines (koreader/reader.lua:73). home_dir is the folder
+# of the library: on the desktop it would otherwise be the whole $HOME
+# (koreader/frontend/device/sdl/device.lua:70).
+printf 'return {\n    ["language"] = "%s",\n    ["debug"] = true,\n    ["home_dir"] = "%s",\n}\n' \
+    "$lang" "$home/books" > "$home/settings.reader.lua"
 
 export KO_HOME="$home" HEARTH_SMOKE_SHOTS="$home/shots" HEARTH_SMOKE_BOOKS="$home/books"
+export HEARTH_SMOKE_TOOLS="$PWD/tools"
 export EMULATE_READER_W=1072 EMULATE_READER_H=1448 EMULATE_BW_SCREEN=1
 # No window on screen, and the exact Kindle size even under a tiling window manager.
 export SDL_VIDEO_DRIVER="${SDL_VIDEO_DRIVER:-offscreen}"
@@ -116,6 +120,46 @@ expect_in_order \
     "Hearth smoke: view after deleting: 1" \
     "Hearth smoke: widgets after deleting: 3 views: " \
     "Hearth smoke: on top after closing: filemanager"
+
+# The library (milestone M5), with 14 more books: two pages of covers, three of the list.
+while IFS='|' read -r file title author; do
+    python3 -I tools/sample-epub.py "$home/books/$file.epub" "$title" "$author"
+done <<'BOOKS'
+a-house-of-paper-birds|A House of Paper Birds|Carmen Olmedo
+a-map-of-quiet-rivers|A Map of Quiet Rivers|Marta Ibáñez
+a-quiet-winter-kitchen|A Quiet Winter Kitchen|Rosa Méndez
+autumn-tea-for-two|Autumn Tea for Two|Julián Ortega
+beneath-the-linden-tree|Beneath the Linden Tree|Sofía Durán
+candles-in-the-attic|Candles in the Attic|Pablo Cienfuegos
+dust-on-the-windowsill|Dust on the Windowsill|Ramón Aguilar
+evenings-at-the-harbor|Evenings at the Harbor|Inés Valdés
+ink-and-snowfall|Ink and Snowfall|Andrés Peña
+moss-on-the-old-wall|Moss on the Old Wall|Diego Treviño
+the-cat-who-read-at-night|The Cat Who Read at Night|Elena Márquez
+the-fox-and-the-lantern|The Fox and the Lantern|Héctor Salinas
+the-keeper-of-small-things|The Keeper of Small Things|Lucía Fernández
+the-orchard-letters|The Orchard Letters|Tomás Herrera
+BOOKS
+run_phase library
+expect_in_order \
+    "Hearth smoke: on top after Library: hearth_library" \
+    "Hearth smoke: library after opening: 16 of 16 books, page 1 of 2, grid all recent sheet=none" \
+    "Hearth smoke: library after swipe west: 16 of 16 books, page 2 of 2, grid all recent" \
+    "Hearth smoke: library after Reading: 2 of 16 books, page 1 of 1, grid reading recent" \
+    "Hearth smoke: library after the sort button: 16 of 16 books, page 1 of 2, grid all recent sheet=sort" \
+    "Hearth smoke: library after Title: 16 of 16 books, page 1 of 2, grid all title sheet=none" \
+    "Hearth smoke: library after the list button: 16 of 16 books, page 1 of 3, list all title" \
+    "Hearth smoke: library after the long press: 16 of 16 books, page 1 of 3, list all title sheet=book a-house-of-paper-birds.epub" \
+    "Hearth smoke: status saved by KOReader: abandoned" \
+    "Hearth smoke: favorite saved: true" \
+    "Hearth smoke: book information over the library: true" \
+    "Hearth smoke: library after searching zzzz: 0 of 16 books, page 1 of 1, list all title sheet=none search=zzzz" \
+    "Hearth smoke: library after Clear the search: 16 of 16 books" \
+    "Hearth smoke: library after searching rios: 1 of 16 books, page 1 of 1, list all title sheet=none search=rios" \
+    "Hearth smoke: on top after tapping the book: reader" \
+    "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
+    "Hearth smoke: on top after closing: filemanager"
+grep -ho "Hearth: library of .*" "$log" | sed 's/^/Tiempo de carga: /'
 
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2

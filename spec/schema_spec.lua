@@ -70,6 +70,19 @@ describe("Schema", function()
         assert.are.equal(3, #problems)
     end)
 
+    it("gives the library its defaults, and keeps valid choices", function()
+        local stored = Schema.defaults(NAMES)
+        stored.library = nil
+        local data, problems = Schema.load(stored, NAMES)
+        assert.are.same({ mode = "grid", filter = "all", sort = "recent" }, data.library)
+        assert.are.same({}, problems)
+
+        stored = Schema.defaults(NAMES)
+        stored.library = { mode = "list", filter = "deleted", sort = "author" }
+        data = Schema.load(stored, NAMES)
+        assert.are.same({ mode = "list", filter = "all", sort = "author" }, data.library)
+    end)
+
     it("keeps widgets of unknown types, so a newer catalog loses nothing", function()
         local stored = Schema.defaults(NAMES)
         stored.views[1].widgets[1].type = "from_the_future"

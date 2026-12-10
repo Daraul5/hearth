@@ -18,9 +18,11 @@ local function fileName(file)
     return (file:match("([^/]+)$") or file):gsub("%.[^.]+$", "")
 end
 
--- Cached cover of a book, or nil. The blitbuffer is new for each call
--- (plugins/coverbrowser.koplugin/bookinfomanager.lua:325): the caller frees it.
-local function cachedCover(file)
+--- Cached cover of a book, or nil. The blitbuffer is new for each call
+--- (plugins/coverbrowser.koplugin/bookinfomanager.lua:325): the caller frees it.
+---@param file string
+---@return table|nil blitbuffer
+function Books.cover(file)
     local cache = Compat.coverCache()
     if not cache then
         return nil
@@ -35,22 +37,35 @@ local function cachedCover(file)
     return nil
 end
 
+--- Title, authors and pages of a book, without opening it.
+---@param ui table the file browser or the reader
+---@param file string
+---@return table props: title, authors, pages
+function Books.props(ui, file)
+    local props = ui.bookinfo and ui.bookinfo:getDocProps(file, nil, true) or {}
+    return {
+        title = props.display_title or fileName(file),
+        authors = props.authors,
+        pages = props.pages,
+    }
+end
+
 --- Everything a widget shows about one book.
 ---@param ui table the file browser or the reader
 ---@param file string
 ---@param with_cover boolean
 ---@return table book: file, title, authors, percent (0-1 or nil), pages, status, cover_bb
 function Books.describe(ui, file, with_cover)
-    local props = ui.bookinfo and ui.bookinfo:getDocProps(file, nil, true) or {}
+    local props = Books.props(ui, file)
     local info = BookList.getBookInfo(file) or {}
     return {
         file = file,
-        title = props.display_title or fileName(file),
+        title = props.title,
         authors = props.authors,
         percent = info.percent_finished,
         pages = info.pages or props.pages,
         status = info.status,
-        cover_bb = with_cover and cachedCover(file) or nil,
+        cover_bb = with_cover and Books.cover(file) or nil,
     }
 end
 

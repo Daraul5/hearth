@@ -1,6 +1,7 @@
 --[[--
 Book cover, `w` × `h` at most: the cached cover when there is one, or a typographic cover
-(dark card, inner frame, author, title and a fleuron), as in the demos.
+(dark card, inner frame, author, title and a fleuron), as in the demos. A small typographic
+cover, like those of the library list, keeps only the fleuron: its title is beside it.
 
 The cached cover's blitbuffer belongs to the context (hearth/data/context.lua), so the
 ImageWidget must not free it (koreader/frontend/ui/widget/imagewidget.lua:62,130).
@@ -84,6 +85,14 @@ local function typographicCover(book, w, h)
     }
     frame.overlap_offset = { inset, inset }
     local text_w, text_h = inner_w - 2 * pad, inner_h - 2 * pad
+    local text = Tokens.toDesign(w) < Tokens.size.cover_plain_w
+            and Text.line {
+                text = "❦",
+                style = "caption",
+                size = Tokens.size.cover_plain_fleuron,
+                color = "cover_ink",
+            }
+        or typographicText(book, text_w, text_h)
     return FrameContainer:new {
         background = Tokens.color.cover,
         color = Tokens.color.line,
@@ -96,7 +105,7 @@ local function typographicCover(book, w, h)
             frame,
             CenterContainer:new {
                 dimen = Geom:new { w = inner_w, h = inner_h },
-                typographicText(book, text_w, text_h),
+                text,
             },
         },
     }

@@ -10,13 +10,14 @@ Al Kindle **solo se copia** la carpeta `hearth.koplugin/`.
 hearth/
 ├── hearth.koplugin/
 │   ├── _meta.lua                # nombre visible y descripción (sin `name`: ver docs/KOREADER.md)
-│   ├── main.lua                 # registro en KOReader: menú, acción "hearth_show", ciclo de vida
+│   ├── main.lua                 # registro en KOReader: menú, acciones "hearth_show" y "hearth_library", ciclo de vida
 │   ├── hearth/                  # todos los módulos propios (regla A1)
-│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · wallpapers · compat
+│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · library_query · wallpapers · compat
 │   │   ├── data/    books · stats · device · highlights · reading · library
 │   │   ├── ui/      home_screen · view_header · view_page · page_dots · toaster
 │   │   │            edit_mode · edit_bar · edit_overlay · widget_picker · view_menu · sheet_parts
-│   │   │            quick_menu · wallpaper_layer · library_screen · components/
+│   │   │            library_screen · library_bar · library_shelf · library_sheets · library_covers
+│   │   │            quick_menu · wallpaper_layer · components/
 │   │   ├── theme/   tokens (colores, medidas, radios) · fonts (estilos de texto)
 │   │   ├── widgets/ un archivo por tipo de widget
 │   │   └── locale/  es.lua (traducciones)
@@ -28,13 +29,13 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M4) existen:
+Hoy (hito M5) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit` y `compat`;
-- `data/`: `books`, `device` y `context`;
-- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`);
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query` y `compat`;
+- `data/`: `books`, `device`, `context` y `library`;
+- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`);
 - `theme/`, `widgets/names.lua` y seis widgets: `clock_date`, `battery_wifi`, `shortcuts`, `current_book`, `recent_books` y `collection_shelf`;
-- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición).
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía).
 
 El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (hito M6) se dibujan como una tarjeta con su nombre y su tamaño.
 
@@ -45,14 +46,17 @@ El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (h
 ```lua
 { schema_version = 1, full_refresh_every = 6, current_view = 1,
   views = { { id = "v1", name = "Leyendo", cols = 4, rows = 6,
-              widgets = { { id = "w2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } } }
+              widgets = { { id = "w2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } },
+  library = { mode = "grid", filter = "all", sort = "recent" } }
 ```
+
+- `library` guarda cómo se dejó la biblioteca: `mode` (`grid` o `list`), `filter` (`all`, `reading`, `new`, `complete`, `favorites`) y `sort` (`recent`, `title`, `author`, `progress`). Si falta o un valor no es válido, se usa el de serie; no hizo falta migración.
 
 - `core/schema.lua` crea los valores de serie (las tres vistas de las demos), aplica las migraciones y repara un archivo dañado: quita lo que no se puede mostrar, como un widget fuera de su cuadrícula o encima de otro, y lo anota en el registro.
 - Los widgets de un tipo desconocido se conservan, por si los escribió una versión más nueva de Hearth.
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
-- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M8), `wallpaper` y `reader_menu` (M7), `wallpaper` por vista (M7), y el orden y el filtro de la biblioteca (M5).
+- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M8), `wallpaper` y `reader_menu` (M7) y `wallpaper` por vista (M7).
 
 ## Contrato de un widget
 
@@ -79,7 +83,7 @@ function Widget.build(ctx, w, h, config) end   -- devuelve un widget de KOReader
 - `ctx:currentBook()`: el libro abierto o el último leído (o `false`), con título, autores, progreso y portada;
 - `ctx:recentBooks()`: hasta cuatro libros del historial, sin el actual;
 - `ctx:favoriteBooks()`: la colección de favoritos;
-- `ctx.actions`: `openBook(archivo)`, `runAction(id)` (una acción de Dispatcher) y `goToLibrary()`.
+- `ctx.actions`: `openBook(archivo)`, `runAction(id)` (una acción de Dispatcher) y `openLibrary()` (la biblioteca de Hearth).
 
 Las portadas pertenecen al `ctx`: los widgets las muestran sin liberarlas.
 
@@ -121,5 +125,12 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - el texto nunca va directamente sobre la imagen (regla C7).
 - **Datos**: los módulos de `data/` cargan una vez por apertura lo que piden los widgets a través de `ctx`. Nunca se abre un documento. Las portadas salen solo de la caché de CoverBrowser; si falta, se dibuja una portada tipográfica.
 - **Reloj**: mientras Hearth está en pantalla, cada cambio de minuto renueva `ctx:device()` y redibuja; si la vista tiene reloj o batería, se refresca solo esa parte de la pantalla. Se detiene al dormir (`Suspend`) y al cerrar, y se pone al día al despertar (`Resume`).
-- **Biblioteca** (hito M5): una pestaña a pantalla completa con todos los libros que KOReader sabe abrir en su carpeta de inicio, en cuadrícula de portadas con su estado, páginas que se pasan con el dedo, orden, filtros y búsqueda. Tocar abre el libro; mantener pulsado muestra los botones de KOReader para ese libro. Se diseña primero en la demo (regla C9).
+- **Biblioteca** (hito M5, como en su demo):
+  - `data/library.lua` busca al abrirla todo lo que KOReader sabe abrir en su carpeta de inicio y sus subcarpetas, con las reglas del buscador de archivos de KOReader (sin ocultas, sin `.sdr`, sin la carpeta de KOReader), sin abrir ningún documento: título y autor de `getDocProps` (CoverBrowser o el `.sdr`), estado y progreso de `BookList`, favoritos de `ReadCollection` y el orden del historial. Los títulos se guardan en memoria por archivo y fecha mientras KOReader sigue abierto;
+  - `core/library_query.lua` (puro, con tests) filtra (Todos, Leyendo, Por leer, Terminados, Favoritos), ordena (recientes, título, autor por apellido, progreso), busca por título o autor sin importar acentos ni mayúsculas y reparte en páginas;
+  - `ui/library_screen.lua` es la pantalla: cabecera (`library_bar`: buscar, portadas o lista, carpetas de KOReader, inicio), fila de filtros con el botón de orden (o el campo de búsqueda), estante (`library_shelf`: 4 × 3 portadas con su línea de estado y la estrella de favoritos, o 6 filas en lista; o la tarjeta del gato cuando no queda nada que mostrar) y pie con las flechas y «Página X de N · N libros»;
+  - las páginas se pasan deslizando o con las flechas, con el mismo refresco que las vistas: `"ui"`, y `"full"` cada N cambios;
+  - tocar un libro cierra Hearth y lo abre donde se dejó; mantenerlo pulsado abre su hoja (`library_sheets`): estado con los botones de KOReader (`filemanagerutil.genStatusButtonsRow`), favoritos con `ReadCollection`, «Información del libro» de KOReader y abrir. Nada se reimplementa (regla C8);
+  - `library_covers` lee solo las portadas de la página en pantalla y las libera al cambiar de página; a CoverBrowser le pide en segundo plano las de los libros que nunca vio, como su vista de mosaico, y al terminar se vuelven a leer títulos y portadas;
+  - se abre con el botón de la biblioteca de la cabecera, el acceso rápido «Biblioteca», la acción `hearth_library` y su entrada del menú; el botón de carpetas lleva al explorador de archivos de KOReader y el de inicio vuelve a la pantalla de inicio de Hearth.
 - **Pantalla de inicio** (hito M8): se muestra al arrancar y al cerrar un libro, según `start_as_home`.

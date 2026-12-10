@@ -17,7 +17,7 @@ local _ = require("hearth/core/i18n").gettext
 
 local Shortcuts = {}
 
--- `action` is a Dispatcher action id; the library is special: it just leaves Hearth.
+-- `action` is a Dispatcher action id; the library is Hearth's own (hearth/ui/library_screen.lua).
 local function shortcutList()
     return {
         { icon = "library", label = _("Library"), library = true },
@@ -39,7 +39,7 @@ local function button(ctx, shortcut, w, h, icon_size)
         CenterContainer:new { dimen = Geom:new { w = w, h = h }, content },
         function()
             if shortcut.library then
-                ctx.actions.goToLibrary()
+                ctx.actions.openLibrary()
             else
                 ctx.actions.runAction(shortcut.action)
             end

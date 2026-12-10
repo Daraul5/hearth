@@ -44,6 +44,8 @@ local HomeScreen = InputContainer:extend {
     store = nil,
     --- The file browser or the reader that opens Hearth. Required.
     ui = nil,
+    --- Function that shows Hearth's library (main.lua). Required.
+    open_library = nil,
     --- Optional function called once the screen has closed.
     on_close = nil,
 }
@@ -92,12 +94,9 @@ function HomeScreen:widgetActions()
         runAction = function(action_id)
             self:runAction(action_id)
         end,
-        --- Leaves Hearth for the file browser, closing the book if one is open.
-        goToLibrary = function()
-            self:onClose()
-            if self.ui.document then
-                Dispatcher:execute { filemanager = true }
-            end
+        --- Shows Hearth's library over the home screen (hearth/ui/library_screen.lua).
+        openLibrary = function()
+            self.open_library()
         end,
     }
 end
@@ -144,7 +143,7 @@ function HomeScreen:buildLayout()
     else
         header = ViewHeader.build(views[index].name, index, #views, w - 2 * margin, {
             on_library = function()
-                self.ctx.actions.goToLibrary()
+                self.open_library()
             end,
             on_edit = function()
                 self:enterEdit()

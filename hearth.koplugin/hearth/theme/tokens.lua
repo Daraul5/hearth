@@ -31,6 +31,7 @@ Tokens.color = {
     cover_ink = Blitbuffer.COLOR_WHITE, -- text and inner frame on a typographic cover
     off_ink = Blitbuffer.COLOR_GRAY_9, -- text of a button that cannot be used now
     off_line = Blitbuffer.COLOR_LIGHT_GRAY, -- border of a button that cannot be used now
+    divider = Blitbuffer.COLOR_LIGHT_GRAY, -- line between the rows of the library list
 }
 
 -- Sizes in design pixels (demos at 1072 px wide). Use them through Tokens.px().
@@ -55,6 +56,8 @@ Tokens.size = {
     cover_radius = 12, -- book cover corners
     cover_frame = 2, -- inner frame line of a typographic cover
     cover_inset = 14, -- distance from a typographic cover's edge to its inner frame
+    cover_plain_w = 120, -- a typographic cover narrower than this shows only its fleuron
+    cover_plain_fleuron = 22, -- that fleuron
     bar_h = 20, -- progress bar height
     small_gap = 12, -- space between lines inside a widget
     button_small_h = 52, -- "Done" and "Cancel" in the edit bar
@@ -100,6 +103,37 @@ Tokens.size = {
     move_icon = 44, -- "+" of a cell a widget can move to
     swap_icon = 48, -- arrows of a cell where it would trade places
     swap_gap = 6, -- between those arrows and "Swap"
+    -- Library (milestone M5), as in its demo.
+    library_bar_top = 192, -- top of the filter row (or the search field)
+    chip_h = 60, -- filter chips, the sort button, the search field and its close button
+    chip_pad = 16, -- their horizontal padding
+    library_top = 276, -- top of the covers or the list
+    strip_h = 36, -- status line under a cover: progress, "To read" or "Finished"
+    strip_gap = 12, -- between a cover and its status line
+    status_icon = 24, -- pause and check marks of a status line
+    fav_badge = 50, -- star badge on a favorite's cover
+    fav_lift = 14, -- the badge sits this much out of the cover's top right corner
+    fav_icon = 26, -- star inside the badge
+    list_cover_w = 96, -- cover of a list row
+    list_cover_h = 144,
+    list_gap = 28, -- between a row's cover and its text
+    list_line = 2, -- line between two rows
+    list_text_gap = 8, -- between the lines of a row
+    list_bar_w = 220, -- progress bar of a row
+    empty_w = 760, -- card shown when no book is left to show
+    empty_pad_v = 48,
+    empty_pad_h = 56,
+    empty_art_w = 208, -- the sleeping cat on it
+    empty_art_h = 130,
+    empty_gap = 22,
+    sheet_cover_w = 150, -- cover on the book sheet
+    sheet_cover_h = 225,
+    sheet_cover_gap = 28,
+    option_h = 100, -- a choice of the sort sheet
+    option_pad = 26,
+    option_gap = 22, -- between its radio and its text
+    radio = 36, -- the radio circle
+    radio_dot = 14, -- the dot inside the chosen one
 }
 
 -- Book spines of the shelf widget, repeated in this order: width (design px), height (share of

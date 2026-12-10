@@ -3,6 +3,20 @@
 ## Sin publicar
 
 ### Añadido
+- Biblioteca de Hearth (hito M5), como en su demo:
+  - todos los libros que KOReader sabe abrir en su carpeta de inicio y sus subcarpetas, en páginas a pantalla completa que se pasan deslizando o con las flechas, con «Página X de N · N libros»;
+  - en portadas (4 × 3, con barra y %, «Por leer» o «Terminado», un icono de pausa para los libros en pausa y una estrella en los favoritos) o en lista (6 por página, con título, autor y «62 % · pág. 241 de 389»); un botón cambia de una a otra;
+  - filtros Todos, Leyendo, Por leer, Terminados y Favoritos; orden por recientes, título, autor (por apellido) o progreso, en una hoja que explica cada uno; Hearth recuerda el modo, el filtro y el orden;
+  - búsqueda por título o autor con el teclado de KOReader, sin importar acentos ni mayúsculas;
+  - tocar un libro lo abre donde se dejó; mantenerlo pulsado abre su hoja: estado (Leyendo, En pausa, Terminado), añadir o quitar de favoritos, «Información del libro» de KOReader y abrir;
+  - cuando no hay nada que mostrar, una tarjeta con el gato dormido dice por qué y ofrece una salida («Abrir carpetas», «Borrar la búsqueda» o «Ver todos»);
+  - con CoverBrowser activado, las portadas y los títulos que falten se leen en segundo plano para la página en pantalla, como hace su vista de mosaico;
+  - se abre con el botón de la biblioteca de la cabecera, el acceso rápido «Biblioteca», la acción «Biblioteca de Hearth» (para asignarla a un gesto) y su entrada en Herramientas; el botón de carpetas lleva al explorador de archivos de KOReader.
+- Filtros, orden, búsqueda y páginas de la biblioteca puros y con tests (`spec/library_query_spec.lua`).
+- `make smoke` ahora también prueba la biblioteca con 16 libros: pasar de página, filtrar, ordenar por título, ver la lista, poner un libro en pausa y en favoritos desde su hoja, abrir su información, buscar sin resultados y por un autor escrito sin acentos, y abrir el libro encontrado.
+
+### Cambiado
+- El botón de la biblioteca de la cabecera y el acceso rápido «Biblioteca» abren ahora la biblioteca de Hearth en lugar del explorador de archivos, y llevan un libro abierto en lugar de la carpeta. La carpeta queda solo dentro de la biblioteca, para el explorador de archivos de KOReader (pedido tras probarlo en el Kindle).
 - Modo edición y gestión de vistas (hito M4), como en las demos:
   - se entra manteniendo pulsado (si es sobre un widget, queda elegido) o con el lápiz de la cabecera; «Listo» sale, guarda y limpia la pantalla con un refresco completo;
   - casillas libres punteadas, un contorno en cada widget y, en el elegido, un contorno grueso con su tamaño («3×4»);

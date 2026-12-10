@@ -6,6 +6,7 @@ The format itself is described in docs/ARQUITECTURA.md.
 --]]
 
 local Grid = require("hearth/core/grid")
+local LibraryQuery = require("hearth/core/library_query")
 
 local Schema = {}
 
@@ -24,6 +25,16 @@ local function widget(id, widget_type, x, y, w, h)
     return { id = id, type = widget_type, x = x, y = y, w = w, h = h, config = {} }
 end
 
+--- How the library was left: covers or list, filter and order (hearth/core/library_query.lua).
+---@return table
+function Schema.defaultLibrary()
+    return {
+        mode = LibraryQuery.MODES[1],
+        filter = LibraryQuery.FILTERS[1],
+        sort = LibraryQuery.SORTS[1],
+    }
+end
+
 --- Settings of a fresh install: the three views of the demos.
 ---@param names table translated view names: reading, progress and calm
 ---@return table
@@ -32,6 +43,7 @@ function Schema.defaults(names)
         schema_version = Schema.VERSION,
         current_view = 1,
         full_refresh_every = Schema.FULL_REFRESH_EVERY,
+        library = Schema.defaultLibrary(),
         views = {
             {
                 id = "v1",
@@ -119,6 +131,22 @@ local function repairWidgets(view, problems)
     view.widgets = kept
 end
 
+-- Settings from before the library (or damaged ones) get its defaults; no problem to report.
+local function repairLibrary(library)
+    local defaults = Schema.defaultLibrary()
+    if type(library) ~= "table" then
+        return defaults
+    end
+    local choices =
+        { mode = LibraryQuery.MODES, filter = LibraryQuery.FILTERS, sort = LibraryQuery.SORTS }
+    for key, list in pairs(choices) do
+        if not LibraryQuery.isChoice(list, library[key]) then
+            library[key] = defaults[key]
+        end
+    end
+    return library
+end
+
 local function repairView(view, index, problems)
     if type(view.id) ~= "string" then
         view.id = "v" .. index
@@ -168,6 +196,7 @@ function Schema.load(data, names, migrations)
     data.current_view = clampInteger(data.current_view, 1, #views, 1)
     data.full_refresh_every =
         clampInteger(data.full_refresh_every, 1, 100, Schema.FULL_REFRESH_EVERY)
+    data.library = repairLibrary(data.library)
     return data, problems
 end
 

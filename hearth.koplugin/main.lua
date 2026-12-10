@@ -1,16 +1,18 @@
 --[[--
 Hearth: a cozy home screen for KOReader.
 
-Entry point. Registers the main menu entry and the "hearth_show" Dispatcher action, and opens
-or closes the home screen.
+Entry point. Registers the main menu entries and the "hearth_show" and "hearth_library"
+Dispatcher actions, and opens or closes the home screen and the library.
 
 @module koplugin.Hearth
 --]]
 
 local Dispatcher = require("dispatcher")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local logger = require("logger")
 local HomeScreen = require("hearth/ui/home_screen")
+local LibraryScreen = require("hearth/ui/library_screen")
 local Refresh = require("hearth/core/refresh")
 local Store = require("hearth/core/store")
 local _ = require("hearth/core/i18n").gettext
@@ -34,6 +36,12 @@ function Hearth:onDispatcherRegisterActions()
         title = _("Open Hearth"),
         general = true,
     })
+    Dispatcher:registerAction("hearth_library", {
+        category = "none",
+        event = "HearthLibrary",
+        title = _("Hearth library"),
+        general = true,
+    })
 end
 
 function Hearth:addToMainMenu(menu_items)
@@ -42,6 +50,13 @@ function Hearth:addToMainMenu(menu_items)
         sorting_hint = "tools",
         callback = function()
             self:onHearthShow()
+        end,
+    }
+    menu_items.hearth_library = {
+        text = _("Hearth library"),
+        sorting_hint = "tools",
+        callback = function()
+            self:onHearthLibrary()
         end,
     }
 end
@@ -55,12 +70,62 @@ function Hearth:onHearthShow()
     self._home = HomeScreen:new {
         store = Store.open(),
         ui = self.ui,
+        open_library = function()
+            self:onHearthLibrary()
+        end,
         on_close = function()
             self._home = nil
         end,
     }
     Refresh.open(self._home)
     return true
+end
+
+--- Shows the library, over the home screen when it is open, unless it is already open.
+function Hearth:onHearthLibrary()
+    if self._library then
+        return true
+    end
+    logger.dbg("Hearth: opening the library")
+    self._library = LibraryScreen:new {
+        store = Store.open(),
+        ui = self.ui,
+        actions = self:libraryActions(),
+        on_close = function()
+            self._library = nil
+        end,
+    }
+    Refresh.open(self._library)
+    return true
+end
+
+--- What the library asks for, once it has closed.
+---@return table
+function Hearth:libraryActions()
+    local function closeHome()
+        if self._home then
+            self._home:onClose()
+        end
+    end
+    return {
+        --- Opens a book where it was left; in the reader, the open book shows again
+        --- (koreader/frontend/apps/filemanager/filemanagerutil.lua:442).
+        openBook = function(file)
+            closeHome()
+            filemanagerutil.openFile(self.ui, file)
+        end,
+        --- KOReader's file browser, closing the book if one is open.
+        folders = function()
+            closeHome()
+            if self.ui.document then
+                Dispatcher:execute { filemanager = true }
+            end
+        end,
+        --- Back to Hearth's home screen: under the library, or opened now.
+        home = function()
+            self:onHearthShow()
+        end,
+    }
 end
 
 --- KOReader saves its settings: on close, before sleep and on exit
@@ -71,6 +136,9 @@ end
 
 --- The file browser or the reader is closing: take the home screen with it.
 function Hearth:onCloseWidget()
+    if self._library then
+        self._library:onClose()
+    end
     if self._home then
         self._home:onClose()
     end

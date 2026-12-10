@@ -35,6 +35,9 @@ local STYLES = {
     control = { file = "NotoSans-Bold.ttf", size = 24 }, -- edit mode buttons, values, badge
     hint = { file = "NotoSans-Regular.ttf", size = 26 }, -- longer help line of the edit bar
     field = { file = "NotoSans-Regular.ttf", size = 30 }, -- text of an input field
+    status = { file = "NotoSans-Regular.ttf", size = 22 }, -- status line of a book
+    status_strong = { file = "NotoSans-Bold.ttf", size = 22 }, -- its percentage
+    option = { file = "NotoSans-Bold.ttf", size = 28 }, -- a choice of the sort sheet
 }
 
 local caveat_name = nil

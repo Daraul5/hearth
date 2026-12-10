@@ -14,7 +14,8 @@ and runs KOReader three times with the same profile:
 - phase "edit": from fresh settings, a long press chooses a widget, then the edit mode makes a
   new view, adds "Reading now", makes it 3×4 and moves it;
 - phase "edit-restart": the new view is still there after a restart; it is renamed through
-  KOReader's text input and deleted with its confirmation.
+  KOReader's text input and deleted with its confirmation;
+- phase "library": the library, with more sample books (tools/smoke-library.lua).
 
 Never shipped.
 --]]
@@ -520,6 +521,29 @@ STEPS["edit-restart"] = {
         logger.info("Hearth smoke: on top after closing:", topName())
     end,
 }
+
+-- The library's phase lives in its own file, given the helpers it shares with the others.
+if phase == "library" then
+    local tools = assert(os.getenv("HEARTH_SMOKE_TOOLS"), "HEARTH_SMOKE_TOOLS is not set")
+    STEPS.library = dofile(tools .. "/smoke-library.lua") {
+        booksDir = function()
+            return books_dir
+        end,
+        gesture = gesture,
+        lastDialog = function()
+            return last_dialog
+        end,
+        leaveReader = leaveReader,
+        open = open,
+        pressDialogButton = pressDialogButton,
+        shot = shot,
+        swipe = swipe,
+        tapAt = tapAt,
+        tapButton = tapButton,
+        tapText = tapText,
+        topName = topName,
+    }
+end
 
 local steps = assert(STEPS[phase], "unknown HEARTH_SMOKE_PHASE")
 

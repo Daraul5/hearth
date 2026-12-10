@@ -88,6 +88,22 @@ function Store:markChanged()
     self._dirty = true
 end
 
+--- How the library was left: mode, filter and sort (hearth/core/schema.lua).
+---@return table
+function Store:library()
+    return self._data.library
+end
+
+--- Remembers a choice of the library.
+---@param key string "mode", "filter" or "sort"
+---@param value string
+function Store:setLibrary(key, value)
+    if self._data.library[key] ~= value then
+        self._data.library[key] = value
+        self._dirty = true
+    end
+end
+
 --- Whether the settings may be changed: not when they come from a newer Hearth.
 ---@return boolean
 function Store:canEdit()
