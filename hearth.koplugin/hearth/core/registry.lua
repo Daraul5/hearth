@@ -31,14 +31,29 @@ local CATALOG = {
     catalogEntry("ornament",         "inspiration", { 1, 1 }, { 4, 4 }, { 2, 2 }),
 }
 
+-- Widgets written so far; the others are drawn as placeholders.
+local MODULES = {
+    clock_date = "hearth/widgets/clock_date",
+    battery_wifi = "hearth/widgets/battery_wifi",
+    shortcuts = "hearth/widgets/shortcuts",
+    current_book = "hearth/widgets/current_book",
+    recent_books = "hearth/widgets/recent_books",
+    collection_shelf = "hearth/widgets/collection_shelf",
+}
+
+-- Widgets that change on their own and are redrawn every minute while Hearth is on screen.
+local EVERY_MINUTE = { clock_date = true, battery_wifi = true }
+
 local BY_TYPE = {}
 for _, entry in ipairs(CATALOG) do
+    entry.module = MODULES[entry.type]
+    entry.every_minute = EVERY_MINUTE[entry.type] or false
     BY_TYPE[entry.type] = entry
 end
 
 --- Catalog entry of a widget type.
 ---@param widget_type string
----@return table|nil entry with type, category, min, max, default and module
+---@return table|nil entry with type, category, min, max, default, module and every_minute
 function Registry.get(widget_type)
     return BY_TYPE[widget_type]
 end

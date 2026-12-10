@@ -1,8 +1,9 @@
 --[[--
 The only place where Hearth asks the e-ink screen to refresh (rule C5).
 
-"ui" when a view appears or changes; "full" when a full-screen view goes away and every few
-view changes, to clear the ghosting e-ink leaves behind.
+"ui" when a view appears or changes, and on the part that changes by itself (the clock);
+"full" when a full-screen view goes away and every few view changes, to clear the ghosting
+e-ink leaves behind.
 --]]
 
 local UIManager = require("ui/uimanager")
@@ -31,6 +32,14 @@ end
 function Refresh.viewChanged(widget, every)
     view_changes = view_changes + 1
     UIManager:setDirty(widget, view_changes % every == 0 and "full" or "ui")
+end
+
+--- Repaints a Hearth screen whose content changed in place (the clock, every minute): "ui",
+--- and only on the screen rectangle `region` (uimanager.lua:581).
+---@param widget table
+---@param region table Geom in screen coordinates
+function Refresh.region(widget, region)
+    UIManager:setDirty(widget, "ui", region)
 end
 
 return Refresh

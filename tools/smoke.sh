@@ -12,10 +12,13 @@ mkdir -p "$home/plugins" "$home/patches" "$home/shots" "$home/books"
 ln -s "$PWD/hearth.koplugin" "$home/plugins/hearth.koplugin"
 cp tools/dev-patch-no-kobo-probe.lua "$home/patches/1-hearth-dev-no-kobo-probe.lua"
 cp tools/smoke-patch.lua "$home/patches/2-hearth-smoke.lua"
+# Two small sample books (fictional titles), for the history, the current book and favorites.
+python3 -I tools/sample-epub.py "$home/books/letters-from-the-lighthouse.epub" "Letters from the Lighthouse" "Tomás Herrera"
+python3 -I tools/sample-epub.py "$home/books/the-garden-of-hours.epub" "The Garden of Hours" "Ana Lucía Ríos"
 # debug = true shows Hearth's logger.dbg lines (koreader/reader.lua:73).
 printf 'return {\n    ["language"] = "%s",\n    ["debug"] = true,\n}\n' "$lang" > "$home/settings.reader.lua"
 
-export KO_HOME="$home" HEARTH_SMOKE_SHOTS="$home/shots"
+export KO_HOME="$home" HEARTH_SMOKE_SHOTS="$home/shots" HEARTH_SMOKE_BOOKS="$home/books"
 export EMULATE_READER_W=1072 EMULATE_READER_H=1448 EMULATE_BW_SCREEN=1
 # No window on screen, and the exact Kindle size even under a tiling window manager.
 export SDL_VIDEO_DRIVER="${SDL_VIDEO_DRIVER:-offscreen}"
@@ -25,7 +28,7 @@ export SDL_VIDEO_DRIVER="${SDL_VIDEO_DRIVER:-offscreen}"
 # the quick start guide (koreader/reader.lua:250).
 run_phase() {
     log="$home/koreader-$1.log"
-    HEARTH_SMOKE_PHASE="$1" timeout 90 koreader "$home/books" > "$log" 2>&1 || true
+    HEARTH_SMOKE_PHASE="$1" timeout 120 koreader "$home/books" > "$log" 2>&1 || true
     if ! grep -q "Hearth smoke: done" "$log"; then
         echo "La fase «$1» no terminó. Registro: $log" >&2
         grep -nE "Hearth|ERROR|Error when loading|traceback" "$log" >&2 || true
@@ -50,6 +53,7 @@ expect_in_order() {
 
 run_phase first
 expect_in_order \
+    "Hearth smoke: on top while reading: reader" \
     "Hearth smoke: on top after the action: hearth_home" \
     "Hearth smoke: view after opening: 1" \
     "Hearth smoke: view after swipe west: 2" \
@@ -64,9 +68,26 @@ if [[ ! -f "$home/settings/hearth.lua" ]]; then
 fi
 
 # Same profile, new KOReader: Hearth must open on the view it was left on.
+# Then "Continue reading" must open the last book read.
 run_phase restart
 expect_in_order \
     "Hearth smoke: view after opening: 2" \
+    "Hearth smoke: view after swipe east: 1" \
+    "Hearth smoke: button found: History: yes" \
+    "Hearth smoke: on top after history: history" \
+    "Hearth smoke: on top after closing history: hearth_home" \
+    "Hearth smoke: button found: Continue reading: yes" \
+    "Hearth smoke: on top after continue: reader" \
+    "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
     "Hearth smoke: on top after closing: filemanager"
+# Every widget at its smallest and largest sizes, for the screenshots g1-g5.
+cp tools/smoke-gallery.lua "$home/settings/hearth.lua"
+run_phase gallery
+expect_in_order "Hearth smoke: on top after closing: filemanager"
+
+if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
+    echo "Falló: un widget no se pudo dibujar" >&2
+    exit 1
+fi
 
 echo "Prueba de humo correcta. Capturas en $home/shots/"

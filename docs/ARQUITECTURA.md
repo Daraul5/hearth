@@ -27,13 +27,15 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M2) existen:
+Hoy (hito M3) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry` y `grid`;
-- `ui/`: `home_screen`, `view_page`, `page_dots` y `components/` (`card`, `placeholder`);
-- `theme/` y `widgets/names.lua`.
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid` y `compat`;
+- `data/`: `books`, `device` y `context`;
+- `ui/`: `home_screen`, `view_page`, `page_dots` y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`);
+- `theme/`, `widgets/names.lua` y seis widgets: `clock_date`, `battery_wifi`, `shortcuts`, `current_book`, `recent_books` y `collection_shelf`;
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG).
 
-El resto llega con cada hito del plan. Hasta que cada widget tenga su archivo (hitos M3 y M5), la vista lo dibuja como una tarjeta con su nombre y su tamaño.
+El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (hito M5) se dibujan como una tarjeta con su nombre y su tamaño.
 
 ## Formato de los ajustes
 
@@ -55,16 +57,30 @@ El resto llega con cada hito del plan. Hasta que cada widget tenga su archivo (h
 
 Un tipo de widget se describe en tres sitios:
 
-- **`core/registry.lua`**, la lista fija de la regla D1: tipo, categoría (`books`, `stats`, `system` o `inspiration`) y tamaños mínimo, máximo y por defecto. Es pura, para que la cuadrícula y los ajustes se comprueben con busted sin cargar ninguna interfaz (regla A3). El campo `module` apunta al archivo del widget cuando exista.
+- **`core/registry.lua`**, la lista fija de la regla D1: tipo, categoría (`books`, `stats`, `system` o `inspiration`) y tamaños mínimo, máximo y por defecto. Es pura, para que la cuadrícula y los ajustes se comprueben con busted sin cargar ninguna interfaz (regla A3). Además:
+  - `module` es la ruta del archivo del widget, si ya existe;
+  - `every_minute` marca los widgets que cambian solos (reloj, batería), que se redibujan cada minuto.
 - **`widgets/names.lua`**: el nombre visible, traducido. Así una lista de widgets no tiene que cargarlos todos.
-- **`widgets/<tipo>.lua`** (desde el hito M3) devuelve:
+- **`widgets/<tipo>.lua`** devuelve una tabla con `build`:
 
 ```lua
-return { needs = { "device" }, refresh = "minute",           -- never|minute|on_show
-         defaults = { format_24h = true },
-         build = function(ctx, rect, config) end,             -- pura: devuelve el widget de KOReader
-         on_tap = nil, on_hold = nil, settings_menu = nil }   -- opcionales
+-- w y h: el espacio dentro de la tarjeta, en píxeles de pantalla. config: los ajustes del widget.
+function Widget.build(ctx, w, h, config) end   -- devuelve un widget de KOReader que quepa en w × h
 ```
+
+`ui/view_page.lua` es el anfitrión:
+- llama a `build` dentro de `pcall`; si falla, dibuja la tarjeta «Este widget no se pudo dibujar» y lo anota en el registro (regla B5);
+- pone lo que devuelve sobre su tarjeta, a la izquierda y centrado en vertical. Un widget que quiera otra alineación devuelve algo de `w × h` exactos;
+- para comparar con las medidas de las demos, el widget pasa `w` y `h` a píxeles de diseño con `Tokens.toDesign`.
+
+**`ctx`** (`data/context.lua`) se crea al abrir Hearth y se libera al cerrarlo. Carga cada dato la primera vez que un widget lo pide:
+- `ctx:device()`: hora, batería, Wi-Fi y luz; se renueva cada minuto;
+- `ctx:currentBook()`: el libro abierto o el último leído (o `false`), con título, autores, progreso y portada;
+- `ctx:recentBooks()`: hasta cuatro libros del historial, sin el actual;
+- `ctx:favoriteBooks()`: la colección de favoritos;
+- `ctx.actions`: `openBook(archivo)`, `runAction(id)` (una acción de Dispatcher) y `goToLibrary()`.
+
+Las portadas pertenecen al `ctx`: los widgets las muestran sin liberarlas.
 
 ## Catálogo v1
 
@@ -98,5 +114,6 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - basta con copiar el archivo: la lista se vuelve a leer cada vez que se abre el selector;
   - `nombre-noche.png` se usa en modo nocturno;
   - el texto nunca va directamente sobre la imagen (regla C7).
-- **Datos**: los módulos de `data/` cargan una vez por apertura lo que piden los widgets en `needs`, y se lo pasan a `build` dentro de `ctx`. Las portadas salen solo de la caché de CoverBrowser; si falta, se dibuja una portada tipográfica.
+- **Datos**: los módulos de `data/` cargan una vez por apertura lo que piden los widgets a través de `ctx`. Nunca se abre un documento. Las portadas salen solo de la caché de CoverBrowser; si falta, se dibuja una portada tipográfica.
+- **Reloj**: mientras Hearth está en pantalla, cada cambio de minuto renueva `ctx:device()` y redibuja; si la vista tiene reloj o batería, se refresca solo esa parte de la pantalla. Se detiene al dormir (`Suspend`) y al cerrar, y se pone al día al despertar (`Resume`).
 - **Pantalla de inicio** (hito M7): se muestra al arrancar y al cerrar un libro, según `start_as_home`.

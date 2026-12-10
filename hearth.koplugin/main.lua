@@ -54,6 +54,7 @@ function Hearth:onHearthShow()
     logger.dbg("Hearth: opening the home screen")
     self._home = HomeScreen:new {
         store = Store.open(),
+        ui = self.ui,
         on_close = function()
             self._home = nil
         end,

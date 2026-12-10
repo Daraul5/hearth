@@ -3,6 +3,17 @@
 ## Sin publicar
 
 ### Añadido
+- Widgets de Sistema y de Libros (hito M3):
+  - **Reloj y fecha**: grande, con el día y la fecha a la derecha, o compacto con la fecha corta («mié, 9 dic»); respeta el ajuste de 12 o 24 horas de KOReader y se pone al día cada minuto;
+  - **Batería y Wi-Fi**: batería, Wi-Fi y luz según el espacio; lo que el aparato no tenga no se muestra;
+  - **Accesos rápidos**: Biblioteca, Historial, Buscar, Luz y Ajustes, con los iconos de las demos; cada uno lanza la acción de KOReader correspondiente encima de Hearth;
+  - **Leyendo ahora**: portada, título, autor, % y página, barra de progreso y «Continuar leyendo», que abre el libro donde se dejó;
+  - **Recientes**: portadas de los últimos libros leídos (o una línea con sus títulos si no caben); tocar una abre ese libro;
+  - **Estantería**: un lomo por cada libro de favoritos; tocarla abre la colección.
+- Portadas: las de la caché de CoverBrowser o, si no hay, una portada tipográfica como la de las demos.
+- Letra Caveat (licencia SIL OFL) para títulos, etiquetas y la hora; si faltara, se usa Noto Serif.
+- Un widget que falla se dibuja como «Este widget no se pudo dibujar» y deja el detalle en el registro, sin tumbar la pantalla.
+- `make smoke` ahora también: crea dos libros de prueba y los lee, comprueba el estado sin libros, toca «Historial» y «Continuar leyendo», y dibuja una galería con cada widget nuevo en su tamaño mínimo, en el máximo y en tamaños intermedios.
 - Vistas que se pasan con el dedo (hito M2):
   - tres vistas de serie, las de las demos: «Leyendo», «Mi progreso» y «Calma»;
   - deslizar a la izquierda o a la derecha cambia de vista al instante, sin animación; también se puede tocar un punto de abajo;
@@ -28,3 +39,4 @@
 ### Comprobado en el Kindle
 - Hito M1: la pantalla de bienvenida se ve igual que en el escritorio (2026-12-09).
 - Hito M2: se desliza entre las tres vistas, los puntos funcionan y recuerda la vista tras reiniciar KOReader (2026-12-09).
+- Hito M3: los widgets de Sistema y de Libros funcionan, y «Continuar leyendo» abre el libro donde se dejó (2026-12-09).

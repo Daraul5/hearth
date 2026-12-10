@@ -23,16 +23,17 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
   - `EMULATE_BW_SCREEN` la pinta en grises (`base/ffi/framebuffer_SDL3.lua:21`).
 - **Escalado:** `Screen:scaleBySize(px)` multiplica por `min(ancho, alto) / 600`, salvo que el usuario haya forzado los DPI (`base/ffi/framebuffer.lua:414-424`). Las demos se dibujaron a 1072 px de ancho, así que `Tokens.px(n)` pasa `n × 600 / 1072` a `scaleBySize`.
 - **Fuentes:** `Font:getFace(nombre, tamaño)` escala el tamaño por su cuenta (`frontend/ui/font.lua:276`). Si el archivo no está en `./fonts/`, lo busca en todas las carpetas de fuentes (`font.lua:306-322`). Noto Serif viene con KOReader, porque es la fuente por defecto del lector (`frontend/document/credocument.lua:32`).
-- **Fuentes propias:** cargar una fuente desde `hearth.koplugin/assets/` (por ejemplo Caveat) necesita una ruta que `getFace` encuentre. Hay que resolverlo en el hito M3, dentro de `core/compat.lua`.
+- **Fuentes propias:** `getFace` solo abre `FontList.fontdir .. "/" .. nombre` (`fontdir = "./fonts"`, `frontend/fontlist.lua:11`) o busca en sus carpetas de fuentes. Para Caveat, `Compat.assetFontName` (en `core/compat.lua`) arma un nombre que sube desde `realpath(fontdir)` hasta la raíz con `../` y baja a la ruta absoluta de `assets/fonts/`. Comprobado en el escritorio. La negrita de los estilos Caveat es sintética (`bold = true` de `TextWidget`, `frontend/ui/widget/textwidget.lua:30`).
+- **Nombres de días y meses:** el catálogo español de KOReader los trae con mayúscula («Martes», «Diciembre»), así que Hearth tiene los suyos. La hora sale de `datetime.secondsToHour(segundos, doce_horas)` (`frontend/datetime.lua:239`), que respeta el ajuste de 12 o 24 horas.
 - **Grises del e-ink:** las 16 constantes van de `COLOR_WHITE` a `COLOR_BLACK` (`base/ffi/blitbuffer.lua:2709-2725`).
 - **Vistas de pantalla completa:**
   - el patrón es el de `plugins/statistics.koplugin/calendarview.lua:1121-1150`: `covers_fullscreen = true` y `ges_events.Swipe` con `range = self.dimen`;
   - la dirección del gesto se pasa por `BD.flipDirectionIfMirroredUILayout()` (`calendarview.lua:1545`);
   - al cerrar se usa `UIManager:close(self)` con refresco `"full"`.
-- **`Button`:** si se le pasa `background`, pinta el borde de ese mismo color y el borde desaparece (`frontend/ui/widget/button.lua:221-224`). Sin `background`, el fondo es blanco y el borde negro. Para la pastilla exacta de las demos (borde `#222`) habrá que hacer un componente propio con `FrameContainer`.
+- **`Button`:** si se le pasa `background`, pinta el borde de ese mismo color y el borde desaparece (`frontend/ui/widget/button.lua:221-224`). Sin `background`, el fondo es blanco y el borde negro. Por eso la pastilla de las demos es un componente propio con `FrameContainer` (`ui/components/pill_button.lua`).
 - **Escritorio en CachyOS:** el sistema trae `/usr/bin/hwdetect`, y KOReader cree que está en un Kobo (`frontend/device.lua:15`) y se cuelga al arrancar. `tools/dev-patch-no-kobo-probe.lua`, un parche temprano que solo va en los perfiles de prueba, oculta esa ruta. Los parches «1-» se aplican antes de detectar el dispositivo (`reader.lua:27,157`).
 - **Prueba sin ventana:** con `SDL_VIDEO_DRIVER=offscreen`, KOReader funciona sin ventana y respeta exactamente `EMULATE_READER_W/H`. Un gestor de ventanas en mosaico cambiaría el tamaño de la ventana. `Device.screen:shot(ruta)` guarda una captura PNG (`base/ffi/framebuffer.lua:566`).
-- **Acciones y avisos:** una acción de Dispatcher llega solo a la ventana de arriba del todo (`frontend/ui/uimanager.lua:884`). Si hay un aviso abierto, el aviso se la queda.
+- **Acciones y avisos:** una acción de Dispatcher llega solo a la ventana de arriba del todo (`frontend/ui/uimanager.lua:884`). Si hay un aviso abierto, el aviso se la queda. Con Hearth arriba, sus accesos rápidos llaman a `Dispatcher:execute { [id] = true }` (`frontend/dispatcher.lua:1486`) y, mientras tanto, Hearth pasa al explorador o al lector los eventos que no usa. Los diálogos que abren (historial, luz, menú) salen encima de Hearth, y al cerrarlos se vuelve a él (comprobado con el historial en `make smoke`).
 - **Refrescos:** `UIManager:show(widget, tipo)` y `UIManager:close(widget, tipo)` solo encolan un refresco si se les pasa `tipo` (`frontend/ui/uimanager.lua:146,207`).
 - **Teclas:** `key_events` y `ges_events` se crean por instancia en `InputContainer:_init` (`frontend/ui/widget/container/inputcontainer.lua:53-64`). El grupo de la tecla Atrás es `Device.input.group.Back` (`frontend/device/input.lua:119`).
 
@@ -45,6 +46,16 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
   - `IconButton` amplía su zona táctil con `padding` (`frontend/ui/widget/iconbutton.lua:62-74`). El icono del explorador es `appbar.filebrowser` (`resources/icons/mdlight/`).
 - **Gestos:** llegan como evento `Gesture` a la ventana de arriba (`frontend/ui/uimanager.lua:53`) y bajan por los hijos antes que al propio widget (`frontend/ui/widget/container/widgetcontainer.lua:100-107`). `InputContainer:onGesture` los convierte en el evento de su `ges_events` (`inputcontainer.lua:259-278`). Un deslizamiento trae `direction` (`"west"`, `"east"`…).
 - **Medir tiempos:** `time.now()`, `time.since(t)` y `time.to_ms()` de `ui/time` (`frontend/ui/time.lua:149,164,300`).
+- **Grupos que se miden una vez:** `VerticalGroup` y `HorizontalGroup` guardan su tamaño y sus posiciones la primera vez que se llama a `getSize()` (`frontend/ui/widget/verticalgroup.lua:15`). Un hijo añadido después no tiene posición y el pintado falla con `attempt to index a nil value` (`verticalgroup.lua:51`). Regla práctica: medir las piezas sueltas y crear el grupo ya completo.
+- **Otros detalles de widgets:**
+  - `TextWidget` deja un margen vertical por defecto (`padding = Size.padding.small`, `textwidget.lua:34`); Hearth lo pone a 0 y separa los textos con `VerticalSpan`.
+  - `TextBoxWidget` corta con «…» lo que no cabe en `height` con `height_adjust` y `height_overflow_show_ellipsis` (`frontend/ui/widget/textboxwidget.lua:53-54`).
+  - `ImageWidget` libera la imagen que recibe salvo con `image_disposable = false` (`frontend/ui/widget/imagewidget.lua:62,130`); al escalar crea una copia propia, que sí libera.
+  - `LeftContainer` alinea a la izquierda y centra en vertical (`frontend/ui/widget/container/leftcontainer.lua`).
+  - `ProgressWidget` pinta el relleno como un rectángulo dentro del borde redondeado (`frontend/ui/widget/progresswidget.lua`, `paintTo`).
+  - `IconWidget` con `file` dibuja cualquier SVG como un `ImageWidget` (`frontend/ui/widget/iconwidget.lua`).
+- **Cerrar no libera:** `UIManager:close` solo envía `FlushSettings` y `CloseWidget` al widget (`frontend/ui/uimanager.lua:223-225`); liberar lo que tenga dentro le toca al propio widget, en `onCloseWidget`.
+- **Temporizadores y sueño:** `UIManager:scheduleIn(segundos, función)` y `unschedule(función)` (`uimanager.lua:335,440`). Al dormir y al despertar, KOReader difunde `Suspend` y `Resume` a todas las ventanas (`frontend/device/generic/device.lua:1096,1119`). `UIManager:setDirty(widget, "ui", región)` refresca solo una parte de la pantalla (`uimanager.lua:581`).
 
 ## Ajustes
 
@@ -54,6 +65,17 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
   - a todo widget que se cierra, justo antes de `CloseWidget` (`frontend/ui/uimanager.lua:223`);
   - a todos antes de suspender (`frontend/device/generic/device.lua:1095`) y con `UIManager:flushSettings()` (`uimanager.lua:1683`).
 - Los plugins son hijos del explorador (`frontend/apps/filemanager/filemanager.lua:379-384`), así que reciben los eventos que le llegan a él, como `FlushSettings` al cerrarse.
+
+## Libros y dispositivo
+
+- **Historial:** `ReadHistory.hist` (`frontend/readhistory.lua:16`), del más reciente al más antiguo. Cada entrada lleva `file`; `dim` marca un archivo que ya no existe.
+- **Favoritos:** `ReadCollection.coll[nombre][archivo]`, con `order`; la colección de serie es `ReadCollection.default_collection_name`, `"favorites"` (`frontend/readcollection.lua:17`). `addItem` y `write` en `readcollection.lua:149,73`.
+- **Datos de un libro sin abrirlo:**
+  - `ui.bookinfo:getDocProps(archivo, nil, true)` (`frontend/apps/filemanager/filemanagerbookinfo.lua:320`) da `display_title` (el título, o el nombre del archivo, `filemanagerbookinfo.lua:315`) y `authors`;
+  - `BookList.getBookInfo(archivo)` (`frontend/ui/widget/booklist.lua:331`) da `percent_finished`, `pages` y `status`.
+- **Portadas:** `BookInfoManager:getBookInfo(archivo, true)` del plugin oficial CoverBrowser (`plugins/coverbrowser.koplugin/bookinfomanager.lua:325`) devuelve `cover_bb` nuevo en cada llamada, que libera quien lo pide. La carpeta del plugin entra en `package.path` cuando se cargan los plugins (`frontend/pluginloader.lua:283-286`), así que Hearth lo busca la primera vez que lo necesita (`Compat.coverCache`). Si no está, la portada es tipográfica.
+- **Abrir un libro:** `filemanagerutil.openFile(ui, archivo)` (`frontend/apps/filemanager/filemanagerutil.lua:442`) sirve en el explorador y en el lector; si el libro ya está abierto, no hace nada. Abre donde se dejó (comprobado en `make smoke`: página 4 de 25).
+- **Dispositivo:** `Device:hasBattery()`, `hasWifiToggle()` y `hasFrontlight()` (`frontend/device/generic/device.lua:89,101,109`); `getPowerDevice()` (`device.lua:389`) da `getCapacity()`, `isCharging()` y `frontlightIntensity()` (`frontend/device/generic/powerd.lua:252,270,126`); `NetworkMgr:isWifiOn()` (`frontend/ui/network/manager.lua:182`). En el escritorio no hay Wi-Fi ni luz, así que solo se ve la batería.
 
 ## Menús, acciones y traducciones
 

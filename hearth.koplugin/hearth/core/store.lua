@@ -49,6 +49,13 @@ function Store.open()
     return shared
 end
 
+--- Whether KOReader shows a 12-hour clock: its own setting, read here because only this
+--- module touches G_reader_settings (rule A4).
+---@return boolean
+function Store.twelveHourClock()
+    return G_reader_settings:isTrue("twelve_hour_clock")
+end
+
 --- Flushes the store if it was ever opened; does nothing otherwise.
 function Store.flushIfOpen()
     if shared then

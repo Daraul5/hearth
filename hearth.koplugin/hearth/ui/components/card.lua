@@ -9,6 +9,7 @@ the CenterContainer of the inner size.
 local CenterContainer = require("ui/widget/container/centercontainer")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
+local LeftContainer = require("ui/widget/container/leftcontainer")
 local Tokens = require("hearth/theme/tokens")
 
 local Card = {}
@@ -22,21 +23,26 @@ function Card.innerSize(w, h)
     return w - 2 * edge, h - 2 * edge
 end
 
---- Builds a `w` × `h` card with `content` centered in it.
+--- Builds a `w` × `h` card with `content` in it: centered, or on the left and centered
+--- vertically (koreader/frontend/ui/widget/container/leftcontainer.lua).
 ---@param w integer
 ---@param h integer
 ---@param content table KOReader widget no bigger than Card.innerSize(w, h)
+---@param align string|nil "center" (default) or "left"
 ---@return table widget
-function Card.build(w, h, content)
+function Card.build(w, h, content, align)
     local inner_w, inner_h = Card.innerSize(w, h)
+    local Container = align == "left" and LeftContainer or CenterContainer
     return FrameContainer:new {
         background = Tokens.color.card,
         color = Tokens.color.line,
         bordersize = Tokens.px(Tokens.size.border),
         radius = Tokens.px(Tokens.size.radius),
         padding = Tokens.px(Tokens.size.pad),
-        CenterContainer:new {
+        Container:new {
             dimen = Geom:new { w = inner_w, h = inner_h },
+            -- The grid keeps the user's layout in right-to-left interfaces too.
+            allow_mirroring = false,
             content,
         },
     }
