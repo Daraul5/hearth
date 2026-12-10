@@ -6,14 +6,18 @@ Covers are blitbuffers that only the context frees, when the home screen closes.
 --]]
 
 local Books = require("hearth/data/books")
+local Compat = require("hearth/core/compat")
 local DeviceData = require("hearth/data/device")
+local Highlights = require("hearth/data/highlights")
+local Library = require("hearth/data/library")
+local Stats = require("hearth/data/stats")
 
 local Context = {}
 Context.__index = Context
 
 --- A new context.
 ---@param ui table the file browser or the reader that opened Hearth
----@param actions table functions widgets may call: openBook(file), runAction(id), close()
+---@param actions table functions widgets may call (hearth/ui/home_screen.lua widgetActions)
 ---@return table
 function Context.new(ui, actions)
     return setmetatable({ ui = ui, actions = actions, _cache = {}, _covers = {} }, Context)
@@ -72,6 +76,32 @@ function Context:favoriteBooks()
             books[i] = Books.describe(self.ui, file, false)
         end
         return books
+    end)
+end
+
+--- Reading time, days and streaks from the Statistics plugin (hearth/data/stats.lua), or false
+--- without its database. In the reader, the plugin first saves the pages read so far.
+---@return table|false
+function Context:readingStats()
+    return remember(self, "stats", function()
+        Compat.saveReadingStats(self.ui)
+        return Stats.load(os.time()) or false
+    end)
+end
+
+--- How many books were marked as finished this year (hearth/data/library.lua).
+---@return integer
+function Context:finishedThisYear()
+    return remember(self, "finished", function()
+        return Library.finishedIn(os.date("*t").year)
+    end)
+end
+
+--- Today's highlight (hearth/data/highlights.lua), or false when there is none.
+---@return table|false
+function Context:dailyHighlight()
+    return remember(self, "highlight", function()
+        return Highlights.ofTheDay(self.ui, os.time()) or false
     end)
 end
 

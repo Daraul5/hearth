@@ -58,6 +58,7 @@ expect_in_order() {
 run_phase first
 expect_in_order \
     "Hearth smoke: on top while reading: reader" \
+    "Hearth smoke: highlight added on page" \
     "Hearth smoke: on top after the action: hearth_home" \
     "Hearth smoke: view after opening: 1" \
     "Hearth smoke: view after swipe west: 2" \
@@ -84,7 +85,7 @@ expect_in_order \
     "Hearth smoke: on top after continue: reader" \
     "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
     "Hearth smoke: on top after closing: filemanager"
-# Every widget at its smallest and largest sizes, for the screenshots g1-g5.
+# Every widget at its smallest and largest sizes, for the screenshots g1-g10.
 cp tools/smoke-gallery.lua "$home/settings/hearth.lua"
 run_phase gallery
 expect_in_order "Hearth smoke: on top after closing: filemanager"
@@ -160,6 +161,30 @@ expect_in_order \
     "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
     "Hearth smoke: on top after closing: filemanager"
 grep -ho "Hearth: library of .*" "$log" | sed 's/^/Tiempo de carga: /'
+
+# Stats and inspiration (milestone M6), from fresh settings: the numbers must be the Statistics
+# plugin's, and the highlight of the day opens its book at the highlight.
+rm "$home/settings/hearth.lua"
+run_phase stats
+expect_in_order \
+    "Hearth smoke: reading days written" \
+    "Hearth smoke: stats match the Statistics plugin: yes" \
+    "Hearth smoke: streak 4, best 7" \
+    "Hearth smoke: finished this year: 2" \
+    "Hearth smoke: on top after Reading today: reading progress" \
+    "Hearth smoke: on top after Streak: calendar" \
+    "Hearth smoke: on top after closing the calendar: hearth_home" \
+    "Hearth smoke: button found: Settings: yes" \
+    "Hearth smoke: on top after Settings: number picker" \
+    "Hearth smoke: yearly goal: 12" \
+    "Hearth smoke: note input open: yes" \
+    "Hearth smoke: note: Buy jasmine tea" \
+    "Hearth smoke: phrase: 2" \
+    "Hearth smoke: on top after the highlight: reader" \
+    "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
+    "Hearth smoke: at the highlight: yes" \
+    "Hearth smoke: on top after closing: filemanager"
+grep -ho "Hearth: reading stats read in .*" "$log" | head -1 | sed 's/^/Estadísticas: /'
 
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2

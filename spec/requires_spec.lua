@@ -5,8 +5,10 @@ local Helpers = require("helpers")
 -- Modules built into LuaJIT or compiled into KOReader, with no .lua file to find.
 local BUILTIN = { ffi = true, bit = true, jit = true, ["libs/libkoreader-lfs"] = true }
 
+-- Where a module's file is in the source tree. Third-party Lua libraries KOReader ships, such
+-- as lua-ljsqlite3, are in base/thirdparty/ there.
 local function koreaderHas(name)
-    for _, root in ipairs { "frontend/", "base/", "" } do
+    for _, root in ipairs { "frontend/", "base/", "base/thirdparty/", "" } do
         if Helpers.exists(Helpers.KOREADER_DIR .. "/" .. root .. name .. ".lua") then
             return true
         end

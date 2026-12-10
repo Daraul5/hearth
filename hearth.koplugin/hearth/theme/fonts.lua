@@ -25,6 +25,7 @@ local STYLES = {
     hand = { caveat = true, size = 40 }, -- handwritten notes and phrases
     subtitle = { file = "NotoSerif-Italic.ttf", size = 38 },
     author = { file = "NotoSerif-Italic.ttf", size = 30 },
+    quote = { file = "NotoSerif-Italic.ttf", size = 34 }, -- the highlight of the day
     book_title = { file = "NotoSerif-Bold.ttf", size = 30 }, -- title on a typographic cover
     body = { file = "NotoSerif-Regular.ttf", size = 30 },
     strong = { file = "NotoSerif-Bold.ttf", size = 28 }, -- figures such as "84 %"

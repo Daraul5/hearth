@@ -4,6 +4,7 @@ The only place where Hearth leans on KOReader details that are not a public API 
 Each function says why it is needed and which KOReader version it was checked against.
 --]]
 
+local DataStorage = require("datastorage")
 local FontList = require("fontlist")
 local ffiUtil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
@@ -115,6 +116,39 @@ end
 function Compat.extractingBookInfo()
     local cache = Compat.coverCache()
     return cache and cache:isExtractingInBackground() or false
+end
+
+--- Path of the Statistics plugin's database, or nil when there is none yet (the plugin is off,
+--- or has never run). The plugin keeps it at this fixed place
+--- (plugins/statistics.koplugin/main.lua:27).
+---@return string|nil
+function Compat.statisticsDatabase()
+    local path = DataStorage:getSettingsDir() .. "/statistics.sqlite3"
+    return lfs.attributes(path, "mode") == "file" and path or nil
+end
+
+--- In the reader, has the Statistics plugin write the pages read so far to its database, as it
+--- does itself before showing its own views (plugins/statistics.koplugin/main.lua:912,2953).
+--- Without a book open, or with the plugin off, does nothing.
+---@param ui table the file browser or the reader
+function Compat.saveReadingStats(ui)
+    local statistics = ui.document and ui.statistics
+    if statistics and statistics.insertDB then
+        statistics:insertDB()
+    end
+end
+
+--- In the reader, goes to a highlight as KOReader's list of bookmarks does: the place left
+--- goes on the "back" stack first (koreader/frontend/apps/reader/modules/readerbookmark.lua:
+--- 781-782,505). `page` and `pos0` are the annotation's (readerannotation.lua:77-78).
+---@param ui table the reader
+---@param page string|integer xPointer, or page number in a PDF
+---@param pos0 string|table|nil
+function Compat.goToHighlight(ui, page, pos0)
+    if ui.link then
+        ui.link:addCurrentLocationToStack()
+    end
+    ui.bookmark:gotoBookmark(page, pos0)
 end
 
 return Compat

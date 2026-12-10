@@ -12,6 +12,7 @@ local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
 local LayoutEdit = require("hearth/core/layout_edit")
 local Names = require("hearth/widgets/names")
+local Prompts = require("hearth/ui/prompts")
 local Sheet = require("hearth/ui/components/sheet")
 local ViewMenu = require("hearth/ui/view_menu")
 local WidgetPicker = require("hearth/ui/widget_picker")
@@ -235,6 +236,16 @@ end
 function EditMode:closeSheet()
     self.sheet, self.confirm_delete = nil, false
     self:changed()
+end
+
+--- Asks for the setting of the chosen widget, such as a goal, with KOReader's number picker.
+function EditMode:openSettings()
+    local widget = self:selectedWidget()
+    if widget then
+        Prompts.widgetSetting(widget.type, widget.config, function()
+            self:changed(nil, true)
+        end)
+    end
 end
 
 --- Asks for a new name for the view on screen, with KOReader's text input.

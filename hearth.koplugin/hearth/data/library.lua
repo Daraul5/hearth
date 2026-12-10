@@ -152,6 +152,58 @@ function Library.load(ui)
     return books, home
 end
 
+--- How many books were marked as finished in `year`: the books of the home folder and of the
+--- reading history whose status is "complete" and whose status date is in that year. KOReader
+--- dates the summary with each change of status, from the reader, the file browser or the
+--- library (koreader/frontend/apps/filemanager/filemanagerutil.lua:106-111,
+--- apps/reader/modules/readerstatus.lua:215), so a book finished without being opened again
+--- counts too.
+---@param year integer
+---@return integer
+function Library.finishedIn(year)
+    local start = time.now()
+    local prefix = tostring(year) .. "-"
+    local files, seen = {}, {}
+    local function add(file)
+        if not seen[file] then
+            seen[file] = true
+            files[#files + 1] = file
+        end
+    end
+    for _, entry in ipairs(scan(Library.homeFolder())) do
+        add(entry.file)
+    end
+    -- Real paths, as the scan's (koreader/frontend/readhistory.lua:16); dim ones are gone.
+    for _, item in ipairs(ReadHistory.hist) do
+        if not item.dim then
+            add(item.file)
+        end
+    end
+    local count = 0
+    for _, file in ipairs(files) do
+        -- koreader/frontend/ui/widget/booklist.lua:352,360
+        if BookList.getBookStatus(file) == "complete" then
+            local summary = BookList.getDocSettings(file):readSetting("summary") or {}
+            local date = summary.modified
+            if type(date) == "string" and date:sub(1, #prefix) == prefix then
+                count = count + 1
+            end
+        end
+    end
+    logger.dbg(
+        "Hearth:",
+        count,
+        "books finished in",
+        year,
+        "of",
+        #files,
+        "in",
+        time.to_ms(time.since(start)),
+        "ms"
+    )
+    return count
+end
+
 --- Forgets the titles read for these files, once CoverBrowser has read better ones.
 ---@param files string[]
 function Library.forget(files)

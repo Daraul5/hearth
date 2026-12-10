@@ -27,14 +27,15 @@ make smoke    # prueba sin ventana: lee dos libros de prueba, abre Hearth, desli
               # reinicia y comprueba la vista, toca «Historial» y «Continuar leyendo», dibuja una
               # galería con cada widget en varios tamaños, recorre el modo edición (vista nueva,
               # widget 3×4, renombrar y borrar) y la biblioteca con 16 libros (páginas, filtro,
-              # orden, lista, hoja de un libro, búsqueda, abrir); capturas en .koreader-smoke/shots/
+              # orden, lista, hoja de un libro, búsqueda, abrir) y las estadísticas (compara con el
+              # plugin Estadísticas, metas, nota, gatito, subrayado del día); capturas en .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
 ```
 
 ## Commits
 
-Conventional Commits, en inglés y en imperativo, en ramas `feat/…` o `fix/…` (G1). **Nunca** lleva líneas `Co-Authored-By` ni otras de atribución. Solo se hace commit o push cuando el usuario lo pide.
+Conventional Commits, en inglés y en imperativo, en ramas `feat/…` o `fix/…` (G1). **Nunca** lleva líneas `Co-Authored-By` ni otras de atribución. Solo se hace commit cuando el usuario lo pide, después de probar. Cada commit se sube enseguida a GitHub: la rama y, por avance rápido, `main`.
 
 ## Al terminar una tarea
 

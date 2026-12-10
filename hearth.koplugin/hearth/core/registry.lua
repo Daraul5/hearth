@@ -31,7 +31,7 @@ local CATALOG = {
     catalogEntry("ornament",         "inspiration", { 1, 1 }, { 4, 4 }, { 2, 2 }),
 }
 
--- Widgets written so far; the others are drawn as placeholders.
+-- The file of each widget type. A type left out would be drawn as a placeholder.
 local MODULES = {
     clock_date = "hearth/widgets/clock_date",
     battery_wifi = "hearth/widgets/battery_wifi",
@@ -39,6 +39,13 @@ local MODULES = {
     current_book = "hearth/widgets/current_book",
     recent_books = "hearth/widgets/recent_books",
     collection_shelf = "hearth/widgets/collection_shelf",
+    reading_today = "hearth/widgets/reading_today",
+    streak = "hearth/widgets/streak",
+    weekly_chart = "hearth/widgets/weekly_chart",
+    yearly_goal = "hearth/widgets/yearly_goal",
+    daily_highlight = "hearth/widgets/daily_highlight",
+    quick_note = "hearth/widgets/quick_note",
+    ornament = "hearth/widgets/ornament",
 }
 
 -- Widgets that change on their own and are redrawn every minute while Hearth is on screen.

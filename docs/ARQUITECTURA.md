@@ -29,15 +29,15 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M5) existen:
+Hoy (hito M6) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query` y `compat`;
-- `data/`: `books`, `device`, `context` y `library`;
-- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`);
-- `theme/`, `widgets/names.lua` y seis widgets: `clock_date`, `battery_wifi`, `shortcuts`, `current_book`, `recent_books` y `collection_shelf`;
-- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía).
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings` y `compat`;
+- `data/`: `books`, `device`, `context`, `library`, `stats` y `highlights`;
+- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, `widget_actions`, `prompts`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`, `bar`, `fit`);
+- `theme/`, `widgets/names.lua` y los trece widgets del catálogo;
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía, que es también el del widget del gatito).
 
-El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (hito M6) se dibujan como una tarjeta con su nombre y su tamaño.
+El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno de una versión más nueva de Hearth, se dibuja como una tarjeta con su nombre y su tamaño.
 
 ## Formato de los ajustes
 
@@ -56,6 +56,7 @@ El resto llega con cada hito del plan. Los widgets que aún no tienen archivo (h
 - Los widgets de un tipo desconocido se conservan, por si los escribió una versión más nueva de Hearth.
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
+- `config` de cada widget (regla D5): `goal` en «Lectura de hoy» (minutos al día, 30 de serie) y en «Meta del año» (libros, 30 de serie), con sus límites en `core/widget_settings.lua`; `text` en «Nota rápida»; `phrase` (el número de la frase) en «Gatito con frase». Un valor que falta o no vale se lee como el de serie.
 - Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M8), `wallpaper` y `reader_menu` (M7) y `wallpaper` por vista (M7).
 
 ## Contrato de un widget
@@ -83,7 +84,10 @@ function Widget.build(ctx, w, h, config) end   -- devuelve un widget de KOReader
 - `ctx:currentBook()`: el libro abierto o el último leído (o `false`), con título, autores, progreso y portada;
 - `ctx:recentBooks()`: hasta cuatro libros del historial, sin el actual;
 - `ctx:favoriteBooks()`: la colección de favoritos;
-- `ctx.actions`: `openBook(archivo)`, `runAction(id)` (una acción de Dispatcher) y `openLibrary()` (la biblioteca de Hearth).
+- `ctx:readingStats()`: minutos y páginas de hoy, segundos de cada uno de los últimos 28 días, racha actual y mejor racha, la semana y el calendario, del plugin Estadísticas (o `false` si no hay base de datos);
+- `ctx:finishedThisYear()`: los libros de la carpeta de inicio y del historial marcados como terminados este año (`data/library.lua`);
+- `ctx:dailyHighlight()`: el subrayado del día (o `false`);
+- `ctx.actions` (`ui/widget_actions.lua`): `openBook(archivo)`, `openHighlight(subrayado)`, `runAction(id)` (una acción de Dispatcher), `openLibrary()` (la biblioteca de Hearth), `askSetting(tipo, config)` y `askText(título, texto, al_guardar)` (los diálogos de KOReader, en `ui/prompts.lua`) y `configChanged()`, que guarda el `config` que un widget cambió y lo vuelve a dibujar.
 
 Las portadas pertenecen al `ctx`: los widgets las muestran sin liberarlas.
 
@@ -106,7 +110,7 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - `"full"` al cerrar una pantalla completa, cada N cambios de vista y al salir del modo edición.
 - **Modo edición** (hito M4):
   - se entra con una pulsación larga en cualquier parte (si es sobre un widget, queda elegido) o con el lápiz de la cabecera; «Listo» sale, guarda y hace un refresco `"full"`;
-  - la barra de edición (`ui/edit_bar.lua`) sustituye a la cabecera y tiene tres estados: sin elegir («Añadir widget», «Vista»), con un widget elegido (Mover, Ancho −/+, Alto −/+, Otra vista, Quitar) y moviendo (cómo elegir la casilla, y «Cancelar»);
+  - la barra de edición (`ui/edit_bar.lua`) sustituye a la cabecera y tiene tres estados: sin elegir («Añadir widget», «Vista»), con un widget elegido (Mover, Ancho −/+, Alto −/+, Otra vista, Quitar, y «Ajustes» junto a «Listo» si el widget tiene un ajuste, como las metas) y moviendo (cómo elegir la casilla, y «Cancelar»);
   - la cuadrícula (`ui/edit_overlay.lua`) muestra las casillas libres punteadas, un contorno punteado en cada widget y uno grueso con la etiqueta «3×4» en el elegido; al mover, marca con «+» las casillas donde cabe y con flechas e «Intercambiar» las de un widget del mismo tamaño;
   - las reglas son puras y tienen pruebas (`core/layout_edit.lua`): tamaños mínimo y máximo de cada tipo, choques, intercambio, añadir en el primer hueco (o al tamaño mínimo, o en una vista nueva), mandar a la vista siguiente, y crear, mover, cambiar la cuadrícula (de 2 a 6 columnas y de 3 a 8 filas, sin dejar widgets fuera), renombrar y borrar vistas;
   - las hojas de abajo «Añadir widget» (`ui/widget_picker.lua`) y «Vista» (`ui/view_menu.lua`) se cierran con la X o tocando encima; el nombre se escribe con el `InputDialog` de KOReader; borrar una vista pide un segundo toque;
@@ -133,4 +137,10 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - tocar un libro cierra Hearth y lo abre donde se dejó; mantenerlo pulsado abre su hoja (`library_sheets`): estado con los botones de KOReader (`filemanagerutil.genStatusButtonsRow`), favoritos con `ReadCollection`, «Información del libro» de KOReader y abrir. Nada se reimplementa (regla C8);
   - `library_covers` lee solo las portadas de la página en pantalla y las libera al cambiar de página; a CoverBrowser le pide en segundo plano las de los libros que nunca vio, como su vista de mosaico, y al terminar se vuelven a leer títulos y portadas;
   - se abre con el botón de la biblioteca de la cabecera, el acceso rápido «Biblioteca», la acción `hearth_library` y su entrada del menú; el botón de carpetas lleva al explorador de archivos de KOReader y el de inicio vuelve a la pantalla de inicio de Hearth.
+- **Estadísticas e Inspiración** (hito M6, como en las demos):
+  - `data/stats.lua` abre la base de datos del plugin Estadísticas solo para leer y la cierra enseguida, con las mismas consultas que el plugin, así que los números son los suyos; en el lector, antes le pide que guarde lo leído. `core/reading_days.lua` (puro, con tests) cuenta la racha (un día sin leer todavía no la rompe hasta que acaba), la mejor racha, la semana desde el lunes y los últimos 28 días;
+  - «Lectura de hoy» (minutos y meta diaria con su barra), «Racha» (con el calendario de cuatro semanas, la vela y la mejor racha, o solo el número) y «Esta semana» (una barra por día; la de hoy en tinta, las pasadas en gris y las que vienen punteadas) abren al tocarlos las vistas del propio plugin: progreso de lectura o calendario;
+  - «Meta del año» cuenta los libros de la carpeta de inicio y del historial marcados como terminados este año, también desde la biblioteca o el explorador sin abrirlos, con un lomo por libro de la meta; tocarla, o «Ajustes» en el modo edición, pide la meta con el selector de números de KOReader. La meta diaria se cambia igual desde el modo edición;
+  - «Subrayado del día» (`data/highlights.lua`) elige cada día uno de los subrayados de los 30 libros más recientes con alguno, sin abrirlos; tocarlo abre el libro en ese subrayado: `main.lua` espera a que el lector esté listo y salta como la lista de marcadores de KOReader;
+  - «Nota rápida» guarda su texto en su `config` y se edita con el teclado de KOReader; «Gatito con frase» cambia de frase con cada toque.
 - **Pantalla de inicio** (hito M8): se muestra al arrancar y al cerrar un libro, según `start_as_home`.

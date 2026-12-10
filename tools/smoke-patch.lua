@@ -15,7 +15,11 @@ and runs KOReader three times with the same profile:
   new view, adds "Reading now", makes it 3×4 and moves it;
 - phase "edit-restart": the new view is still there after a restart; it is renamed through
   KOReader's text input and deleted with its confirmation;
-- phase "library": the library, with more sample books (tools/smoke-library.lua).
+- phase "library": the library, with more sample books (tools/smoke-library.lua);
+- phase "stats": the stats and inspiration widgets against the Statistics plugin, the goal
+  setting of the edit mode, the note, the kitten and the highlight of the day
+  (tools/smoke-stats.lua). The first phase leaves a highlight in the last book, and the
+  gallery phase writes the sample reading days.
 
 Never shipped.
 --]]
@@ -118,6 +122,27 @@ local function leaveReader(page)
         UIManager:sendEvent(Event:new("GotoPage", page))
     end
     UIManager:sendEvent(Event:new("Home"))
+end
+
+-- A highlight at the place on screen, as KOReader saves one
+-- (koreader/frontend/apps/reader/modules/readerhighlight.lua:2245-2248); its text comes from the
+-- sample book's first page (tools/sample-epub.py).
+local function addHighlight()
+    local ui = ReaderUI.instance
+    local xp = ui.document:getXPointer()
+    local item = {
+        page = xp,
+        pos0 = xp,
+        pos1 = xp,
+        drawer = "lighten",
+        chapter = "Chapter 1",
+        text = "The kettle sang on the stove while the rain kept time against the window.",
+    }
+    local index = ui.annotation:addItem(item)
+    ui:handleEvent(
+        Event:new("AnnotationsModified", { item, nb_highlights_added = 1, index_modified = index })
+    )
+    logger.info("Hearth smoke: highlight added on page", ui.document:getCurrentPage())
 end
 
 -- Painted tap area around the `nth` text `label` (default the first), found in the widget tree
@@ -276,6 +301,23 @@ local function logEdit(label)
     end
 end
 
+-- The stats phase, and the reading days of the gallery, live in their own file.
+local tools_dir = assert(os.getenv("HEARTH_SMOKE_TOOLS"), "HEARTH_SMOKE_TOOLS is not set")
+local StatsSmoke = dofile(tools_dir .. "/smoke-stats.lua") {
+    currentView = currentView,
+    lastDialog = function()
+        return last_dialog
+    end,
+    leaveReader = leaveReader,
+    open = open,
+    pressCell = pressCell,
+    pressDialogButton = pressDialogButton,
+    shot = shot,
+    swipe = swipe,
+    tapButton = tapButton,
+    topName = topName,
+}
+
 local STEPS = {
     first = {
         function()
@@ -298,6 +340,7 @@ local STEPS = {
         end,
         function()
             logger.info("Hearth smoke: on top while reading:", topName())
+            addHighlight()
             leaveReader(4)
         end,
         function()
@@ -376,7 +419,11 @@ local STEPS = {
         end,
     },
     gallery = {
-        open,
+        function()
+            -- tools/smoke-stats.lua, loaded below: the stats widgets get some reading days.
+            StatsSmoke.seed()
+            open()
+        end,
         function()
             shot("g1-system")
             swipe("west")
@@ -395,6 +442,26 @@ local STEPS = {
         end,
         function()
             shot("g5-recent")
+            swipe("west")
+        end,
+        function()
+            shot("g6-stats-small")
+            swipe("west")
+        end,
+        function()
+            shot("g7-stats-large")
+            swipe("west")
+        end,
+        function()
+            shot("g8-inspiration")
+            swipe("west")
+        end,
+        function()
+            shot("g9-inspiration-mixed")
+            swipe("west")
+        end,
+        function()
+            shot("g10-inspiration-large")
             close()
         end,
         function()
@@ -522,10 +589,11 @@ STEPS["edit-restart"] = {
     end,
 }
 
+STEPS.stats = StatsSmoke.steps
+
 -- The library's phase lives in its own file, given the helpers it shares with the others.
 if phase == "library" then
-    local tools = assert(os.getenv("HEARTH_SMOKE_TOOLS"), "HEARTH_SMOKE_TOOLS is not set")
-    STEPS.library = dofile(tools .. "/smoke-library.lua") {
+    STEPS.library = dofile(tools_dir .. "/smoke-library.lua") {
         booksDir = function()
             return books_dir
         end,

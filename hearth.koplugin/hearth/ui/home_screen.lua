@@ -18,7 +18,6 @@ local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local UIManager = require("ui/uimanager")
-local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local logger = require("logger")
 local time = require("ui/time")
 local Context = require("hearth/data/context")
@@ -32,6 +31,7 @@ local Toaster = require("hearth/ui/toaster")
 local Tokens = require("hearth/theme/tokens")
 local ViewHeader = require("hearth/ui/view_header")
 local ViewPage = require("hearth/ui/view_page")
+local WidgetActions = require("hearth/ui/widget_actions")
 local _ = require("hearth/core/i18n").gettext
 
 local Screen = Device.screen
@@ -63,7 +63,7 @@ function HomeScreen:init()
     if Device:isTouchDevice() then
         self.ges_events.Swipe = { GestureRange:new { ges = "swipe", range = self.dimen } }
     end
-    self.ctx = Context.new(self.ui, self:widgetActions())
+    self.ctx = Context.new(self.ui, WidgetActions.new(self))
     self._tick = function()
         self:onMinuteTick()
     end
@@ -78,27 +78,6 @@ function HomeScreen:init()
     self:scheduleTick()
     -- Rule E3: under 1 s on the Kindle (koreader/frontend/ui/time.lua:149,164,300).
     logger.dbg("Hearth: home screen built in", time.to_ms(time.since(start)), "ms")
-end
-
---- What widgets may ask for, through `ctx.actions` (hearth/data/context.lua).
----@return table
-function HomeScreen:widgetActions()
-    return {
-        --- Opens a book where it was left; in the reader, the open book just shows again
-        --- (koreader/frontend/apps/filemanager/filemanagerutil.lua:442).
-        openBook = function(file)
-            self:onClose()
-            filemanagerutil.openFile(self.ui, file)
-        end,
-        --- Runs a KOReader Dispatcher action, such as "history" (koreader/frontend/dispatcher.lua).
-        runAction = function(action_id)
-            self:runAction(action_id)
-        end,
-        --- Shows Hearth's library over the home screen (hearth/ui/library_screen.lua).
-        openLibrary = function()
-            self.open_library()
-        end,
-    }
 end
 
 --- Runs a Dispatcher action as if Hearth were not on top. Dispatcher sends its event to the
@@ -264,6 +243,16 @@ function HomeScreen:leaveEdit()
 end
 
 --- Rebuilds and repaints after a change of the edit mode.
+--- Reads the books and the statistics again, as when the library closes over Hearth: a status
+--- or a favorite may have changed there. The old context is freed after the new screen is
+--- built, since the old one still holds its covers.
+function HomeScreen:booksChanged()
+    local old = self.ctx
+    self.ctx = Context.new(self.ui, WidgetActions.new(self))
+    self:rebuild()
+    old:free()
+end
+
 function HomeScreen:changed()
     self:rebuild()
     Refresh.changed(self)

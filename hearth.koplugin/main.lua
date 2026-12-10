@@ -8,9 +8,12 @@ Dispatcher actions, and opens or closes the home screen and the library.
 --]]
 
 local Dispatcher = require("dispatcher")
+local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local logger = require("logger")
+local Compat = require("hearth/core/compat")
+local Highlights = require("hearth/data/highlights")
 local HomeScreen = require("hearth/ui/home_screen")
 local LibraryScreen = require("hearth/ui/library_screen")
 local Refresh = require("hearth/core/refresh")
@@ -93,6 +96,10 @@ function Hearth:onHearthLibrary()
         actions = self:libraryActions(),
         on_close = function()
             self._library = nil
+            -- The library repaints what is under it as it closes (hearth/core/refresh.lua).
+            if self._home then
+                self._home:booksChanged()
+            end
         end,
     }
     Refresh.open(self._library)
@@ -126,6 +133,19 @@ function Hearth:libraryActions()
             self:onHearthShow()
         end,
     }
+end
+
+--- A book opened from the highlight of the day (hearth/ui/widget_actions.lua): once the reader is
+--- ready, go to the highlight. On the next tick, after the reader has restored the place where
+--- the book was left (koreader/frontend/apps/reader/readerui.lua:517).
+function Hearth:onReaderReady()
+    local document = self.ui.document
+    local highlight = document and Highlights.takePending(document.file)
+    if highlight then
+        UIManager:nextTick(function()
+            Compat.goToHighlight(self.ui, highlight.page, highlight.pos0)
+        end)
+    end
 end
 
 --- KOReader saves its settings: on close, before sleep and on exit

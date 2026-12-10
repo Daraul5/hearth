@@ -3,7 +3,8 @@ Bar of the edit mode, in place of the view title, as in the demos. Two rows: a t
 "Done" (or "Cancel" while moving), then the tools for that moment:
 
 * nothing chosen: "Add widget", "View" and a hint;
-* a widget chosen: "Move", width − +, height − +, "Other view" and "Remove";
+* a widget chosen: "Move", width − +, height − +, "Other view" and "Remove", and "Settings"
+  next to "Done" when the widget has a setting (hearth/core/widget_settings.lua);
 * moving it: how to choose the cell.
 --]]
 
@@ -15,6 +16,7 @@ local Names = require("hearth/widgets/names")
 local PillButton = require("hearth/ui/components/pill_button")
 local Text = require("hearth/ui/components/text")
 local Tokens = require("hearth/theme/tokens")
+local WidgetSettings = require("hearth/core/widget_settings")
 local _ = require("hearth/core/i18n").gettext
 local T = require("ffi/util").template
 
@@ -163,6 +165,18 @@ local function titleRow(edit, widget, width)
                 edit:done()
             end,
         }
+    end
+    if widget and not edit.moving and WidgetSettings.get(widget.type) then
+        done = Flow.row(Tokens.px(Tokens.size.edit_row_gap), {
+            PillButton.build {
+                text = _("Settings"),
+                small = true,
+                on_tap = function()
+                    edit:openSettings()
+                end,
+            },
+            done,
+        })
     end
     local done_size = done:getSize()
     local text = Text.line {

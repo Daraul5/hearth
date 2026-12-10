@@ -4,9 +4,11 @@ its smallest and largest sizes, and some in between (rule D3). tools/smoke.sh co
 over settings/hearth.lua of the throwaway profile. Never shipped.
 --]]
 
-local function widget(id, type, x, y, w, h)
-    return { id = id, type = type, x = x, y = y, w = w, h = h, config = {} }
+local function widget(id, type, x, y, w, h, config)
+    return { id = id, type = type, x = x, y = y, w = w, h = h, config = config or {} }
 end
+
+local NOTE = { text = "Finish part two before the holidays and copy out the nice sentences." }
 
 local function view(id, name, widgets)
     return { id = id, name = name, cols = 4, rows = 6, widgets = widgets }
@@ -49,6 +51,40 @@ return {
             widget("e1", "recent_books", 1, 1, 4, 3),
             widget("e2", "collection_shelf", 1, 4, 4, 2),
             widget("e3", "shortcuts", 1, 6, 4, 1),
+        }),
+        view("g6", "Stats, small", {
+            widget("f1", "reading_today", 1, 1, 1, 1),
+            widget("f2", "streak", 2, 1, 1, 1),
+            widget("f3", "reading_today", 3, 1, 2, 1),
+            widget("f4", "streak", 1, 2, 2, 1),
+            widget("f5", "yearly_goal", 3, 2, 2, 1),
+            widget("f6", "reading_today", 1, 3, 2, 2),
+            widget("f7", "streak", 3, 3, 2, 2),
+            widget("f8", "weekly_chart", 1, 5, 2, 2),
+            widget("f9", "yearly_goal", 3, 5, 2, 2),
+        }),
+        view("g7", "Stats, large", {
+            widget("h1", "weekly_chart", 1, 1, 4, 3),
+            widget("h2", "streak", 1, 4, 4, 2),
+            widget("h3", "yearly_goal", 1, 6, 4, 1),
+        }),
+        view("g8", "Inspiration", {
+            widget("i1", "daily_highlight", 1, 1, 4, 4),
+            widget("i2", "quick_note", 1, 5, 2, 1),
+            widget("i3", "ornament", 3, 5, 1, 1),
+            widget("i4", "ornament", 4, 5, 1, 2),
+            widget("i5", "ornament", 1, 6, 3, 1),
+        }),
+        view("g9", "Inspiration, mixed", {
+            widget("j1", "daily_highlight", 1, 1, 2, 2),
+            widget("j2", "quick_note", 3, 1, 2, 3, NOTE),
+            widget("j3", "ornament", 1, 3, 2, 2, { phrase = 2 }),
+            widget("j4", "yearly_goal", 3, 4, 2, 1),
+            widget("j5", "ornament", 1, 5, 4, 2),
+        }),
+        view("g10", "Inspiration, large", {
+            widget("k1", "daily_highlight", 1, 1, 4, 3),
+            widget("k2", "quick_note", 1, 4, 4, 3, NOTE),
         }),
     },
 }

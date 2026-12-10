@@ -3,6 +3,19 @@
 ## Sin publicar
 
 ### Añadido
+- Widgets de Estadísticas y de Inspiración (hito M6), como en las demos:
+  - **Lectura de hoy**: los minutos leídos hoy y la meta diaria (30 min de serie) con su barra y una ✓ al cumplirla; tocarlo abre el progreso de lectura de KOReader;
+  - **Racha**: los días seguidos con lectura; grande, con el calendario de las últimas cuatro semanas y hoy marcado; en fila, con una vela y la mejor racha; pequeño, solo el número. Un día sin leer todavía no rompe la racha hasta que acaba. Tocarlo abre el calendario de lectura de KOReader;
+  - **Esta semana**: una barra por día desde el lunes y el total de la semana; tocarla abre el progreso de lectura;
+  - **Meta del año**: los libros marcados como terminados este año, también desde la biblioteca o el explorador sin abrirlos, contra la meta (30 de serie), con un lomo por libro; tocarla pide la meta;
+  - **Subrayado del día**: uno de tus subrayados de los libros recientes, distinto cada día, con su libro; tocarlo abre el libro en ese subrayado;
+  - **Nota rápida**: unas líneas a mano que se escriben con el teclado de KOReader;
+  - **Gatito con frase**: el gato dormido y una frase que cambia con cada toque.
+- Los minutos, las páginas y los días salen de la base de datos del plugin Estadísticas de KOReader, leída sin modificarla y con sus mismas consultas, así que los números coinciden con los suyos.
+- Al cerrar la biblioteca, la pantalla de inicio vuelve a leer los libros: un estado o un favorito cambiado allí se ve enseguida en sus widgets.
+- «Ajustes» en el modo edición, junto a «Listo», para los widgets con una meta: abre el selector de números de KOReader (también en la demo).
+- Rachas, semanas y metas puras y con tests (`spec/reading_days_spec.lua`).
+- `make smoke` ahora también escribe días de lectura de ejemplo y un subrayado, comprueba que los números de Hearth son los del plugin Estadísticas, abre sus vistas desde los widgets, cambia la meta del año desde el modo edición, escribe una nota, cambia la frase del gatito y abre el subrayado del día en su página; la galería tiene cinco vistas más con los widgets nuevos en varios tamaños.
 - Biblioteca de Hearth (hito M5), como en su demo:
   - todos los libros que KOReader sabe abrir en su carpeta de inicio y sus subcarpetas, en páginas a pantalla completa que se pasan deslizando o con las flechas, con «Página X de N · N libros»;
   - en portadas (4 × 3, con barra y %, «Por leer» o «Terminado», un icono de pausa para los libros en pausa y una estrella en los favoritos) o en lista (6 por página, con título, autor y «62 % · pág. 241 de 389»); un botón cambia de una a otra;
