@@ -1,6 +1,7 @@
 --[[--
 Shelf: the favorites collection as book spines standing on a shelf, with its count. Tapping it
-opens the collection in KOReader (Dispatcher action "favorites", dispatcher.lua:65).
+opens Hearth's library with its "Favorites" filter (hearth/ui/library_screen.lua), not
+KOReader's collection.
 --]]
 
 local FrameContainer = require("ui/widget/container/framecontainer")
@@ -97,7 +98,7 @@ function CollectionShelf.build(ctx, w, h, config)
     local group =
         VerticalGroup:new { align = "left", top, VerticalSpan:new { width = spacer }, shelf }
     return TapArea.wrap(group, function()
-        ctx.actions.runAction("favorites")
+        ctx.actions.openLibrary("favorites")
     end)
 end
 

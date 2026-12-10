@@ -12,9 +12,9 @@ local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
 local LayoutEdit = require("hearth/core/layout_edit")
 local Names = require("hearth/widgets/names")
-local Prompts = require("hearth/ui/prompts")
 local Sheet = require("hearth/ui/components/sheet")
 local ViewMenu = require("hearth/ui/view_menu")
+local WidgetEditors = require("hearth/ui/widget_editors")
 local WidgetPicker = require("hearth/ui/widget_picker")
 local _ = require("hearth/core/i18n").gettext
 local T = require("ffi/util").template
@@ -224,6 +224,10 @@ function EditMode:add(widget_type)
             and T(_("It did not fit here: “%1” goes in a new view, “%2”"), name, new_name)
         or T(_("“%1” added"), name)
     self:changed(message, true)
+    -- A new action button or plugin opens nothing yet: its editor opens at once, as in the demo.
+    if widget_type == "action" or widget_type == "plugin" then
+        self:openEditor(LayoutEdit.widget(views[details.index], details.id))
+    end
 end
 
 --- Opens a sheet: "add" or "view".
@@ -238,14 +242,19 @@ function EditMode:closeSheet()
     self:changed()
 end
 
---- Asks for the setting of the chosen widget, such as a goal, with KOReader's number picker.
+--- Opens the sheet of the chosen widget (hearth/ui/widget_editors.lua): its goal, its action,
+--- its buttons or its phrases.
 function EditMode:openSettings()
     local widget = self:selectedWidget()
     if widget then
-        Prompts.widgetSetting(widget.type, widget.config, function()
-            self:changed(nil, true)
-        end)
+        self:openEditor(widget)
     end
+end
+
+function EditMode:openEditor(widget)
+    WidgetEditors.open(self.screen.ctx, widget, function(message)
+        self:changed(message, true)
+    end)
 end
 
 --- Asks for a new name for the view on screen, with KOReader's text input.

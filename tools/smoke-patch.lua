@@ -1,7 +1,7 @@
 --[[--
 Smoke test for desktop KOReader. tools/smoke.sh copies it into a throwaway profile as
 patches/2-hearth-smoke.lua ("2" = after UIManager is ready, koreader/frontend/userpatch.lua:13)
-and runs KOReader three times with the same profile:
+and runs KOReader once per phase, with the same profile:
 
 - phase "first": opens Hearth with nothing read yet, then reads two sample books
   (tools/sample-epub.py), marks them as favorites, and opens Hearth the way a gesture would,
@@ -11,15 +11,16 @@ and runs KOReader three times with the same profile:
   the first view and taps "Continue reading", which must open the last book in the reader;
 - phase "gallery": with tools/smoke-gallery.lua as settings, a screenshot of each view, where
   every widget written so far appears at its smallest and largest sizes;
-- phase "edit": from fresh settings, a long press chooses a widget, then the edit mode makes a
-  new view, adds "Reading now", makes it 3×4 and moves it;
-- phase "edit-restart": the new view is still there after a restart; it is renamed through
-  KOReader's text input and deleted with its confirmation;
+- phases "edit" and "edit-restart": the edit mode, a new view with a 3×4 widget, a restart,
+  renaming and deleting the view (tools/smoke-edit.lua);
 - phase "library": the library, with more sample books (tools/smoke-library.lua);
 - phase "stats": the stats and inspiration widgets against the Statistics plugin, the goal
-  setting of the edit mode, the note, the kitten and the highlight of the day
+  sheet of the edit mode, the note, the ornament and the highlight of the day
   (tools/smoke-stats.lua). The first phase leaves a highlight in the last book, and the
-  gallery phase writes the sample reading days.
+  gallery phase writes the sample reading days;
+- phase "refine": the editors of milestone M7, the shortcuts, an action button running a
+  plugin's action, the ornament's figure and phrases, and the yearly goal's sheet from a tap
+  (tools/smoke-refine.lua).
 
 Never shipped.
 --]]
@@ -301,22 +302,74 @@ local function logEdit(label)
     end
 end
 
--- The stats phase, and the reading days of the gallery, live in their own file.
-local tools_dir = assert(os.getenv("HEARTH_SMOKE_TOOLS"), "HEARTH_SMOKE_TOOLS is not set")
-local StatsSmoke = dofile(tools_dir .. "/smoke-stats.lua") {
+-- Taps the `nth` tap area (default the first) around the icon assets/icons/<name>.svg of the
+-- top widget: a round button, a row's button, a cell of the icon grid.
+local function tapIcon(name, nth)
+    -- Compared as plain text: a "-" in a Lua pattern repeats the letter before it.
+    local suffix = "/" .. name .. ".svg"
+    local seen = 0
+    local function walk(widget, tap_area)
+        if type(widget) ~= "table" then
+            return nil
+        end
+        if widget.ges_events and widget.ges_events.TapArea then
+            tap_area = widget
+        end
+        if type(widget.file) == "string" and widget.file:sub(-#suffix) == suffix then
+            seen = seen + 1
+            if seen == (nth or 1) then
+                return tap_area and tap_area.dimen
+            end
+        end
+        for _, child in ipairs(widget) do
+            local found = walk(child, tap_area)
+            if found then
+                return found
+            end
+        end
+        return nil
+    end
+    local target = walk(UIManager:getTopmostVisibleWidget(), nil)
+    logger.info("Hearth smoke: icon found: " .. name .. ":", target and "yes" or "no")
+    if target then
+        tapAt(target)
+    end
+end
+
+-- What every phase in its own file gets.
+local helpers = {
+    booksDir = function()
+        return books_dir
+    end,
+    close = close,
     currentView = currentView,
+    gesture = gesture,
+    hearth = hearth,
     lastDialog = function()
         return last_dialog
     end,
+    lastTarget = function()
+        return last_target
+    end,
     leaveReader = leaveReader,
+    logEdit = logEdit,
+    logView = logView,
+    logWidgets = logWidgets,
     open = open,
     pressCell = pressCell,
     pressDialogButton = pressDialogButton,
     shot = shot,
     swipe = swipe,
+    tapAt = tapAt,
     tapButton = tapButton,
+    tapIcon = tapIcon,
+    tapText = tapText,
     topName = topName,
 }
+
+-- The stats phase, and the reading days of the gallery, live in their own file.
+local tools_dir = assert(os.getenv("HEARTH_SMOKE_TOOLS"), "HEARTH_SMOKE_TOOLS is not set")
+local StatsSmoke = dofile(tools_dir .. "/smoke-stats.lua")(helpers)
 
 local STEPS = {
     first = {
@@ -462,6 +515,10 @@ local STEPS = {
         end,
         function()
             shot("g10-inspiration-large")
+            swipe("west")
+        end,
+        function()
+            shot("g11-refined")
             close()
         end,
         function()
@@ -470,147 +527,15 @@ local STEPS = {
     },
 }
 
-STEPS.edit = {
-    open,
-    function()
-        logView("after opening")
-        -- Default view 1: "Reading now" covers rows 2 to 4.
-        pressCell("hold", 2, 3)
-    end,
-    function()
-        shot("e1-hold-chooses")
-        logEdit("after the long press")
-        tapButton("Move")
-    end,
-    function()
-        -- View 1 is full: there is no cell to move it to, and a toast says so.
-        shot("e2-no-room-to-move")
-        logEdit("after Move")
-        pressCell("tap", 2, 3)
-    end,
-    function()
-        shot("e3-nothing-chosen")
-        logEdit("after tapping it again")
-        tapButton("View")
-    end,
-    function()
-        shot("e4-view-sheet")
-        logEdit("after View")
-        tapButton("New view")
-    end,
-    function()
-        shot("e5-new-view")
-        logView("after New view")
-        tapButton("Add widget")
-    end,
-    function()
-        shot("e6-add-sheet")
-        tapButton("Reading now")
-    end,
-    function()
-        shot("e7-added")
-        logWidgets("after adding")
-        tapButton("−", 1) -- narrower
-    end,
-    function()
-        tapButton("+", 2) -- taller
-    end,
-    function()
-        shot("e8-three-by-four")
-        logWidgets("after resizing")
-        tapButton("Move")
-    end,
-    function()
-        shot("e9-moving")
-        logEdit("after Move")
-        -- The busiest edit screen: dashed cells, outlines, badge and move targets.
-        local start = time.now()
-        hearth():paintTo(Screen.bb, 0, 0)
-        logger.info("Hearth smoke: edit screen painted in", time.to_ms(time.since(start)), "ms")
-        pressCell("tap", 2, 3)
-    end,
-    function()
-        shot("e10-moved")
-        logWidgets("after moving")
-        tapButton("Done")
-    end,
-    function()
-        shot("e11-done")
-        logEdit("after Done")
-        close()
-    end,
-    function()
-        logger.info("Hearth smoke: on top after closing:", topName())
-    end,
-}
-
-STEPS["edit-restart"] = {
-    open,
-    function()
-        logView("after opening")
-        logWidgets("after the restart")
-        shot("e12-after-restart")
-        pressCell("hold", 1, 1) -- a free cell: nothing chosen
-    end,
-    function()
-        logEdit("after the long press")
-        tapButton("View")
-    end,
-    function()
-        tapText(currentView().name, 1, "view name")
-    end,
-    function()
-        shot("e13-rename-dialog")
-        logger.info("Hearth smoke: text input open:", last_dialog and "yes" or "no")
-        -- koreader/frontend/ui/widget/inputdialog.lua:594
-        last_dialog:setInputText("Por la noche")
-        pressDialogButton(last_dialog, require("hearth/core/i18n").gettext("Save"))
-    end,
-    function()
-        shot("e14-renamed")
-        logWidgets("after renaming")
-        tapButton("Delete view")
-    end,
-    function()
-        shot("e15-confirm-delete")
-        tapAt(last_target)
-    end,
-    function()
-        shot("e16-deleted")
-        logView("after deleting")
-        logWidgets("after deleting")
-        tapButton("Done")
-    end,
-    function()
-        close()
-    end,
-    function()
-        logger.info("Hearth smoke: on top after closing:", topName())
-    end,
-}
-
 STEPS.stats = StatsSmoke.steps
 
--- The library's phase lives in its own file, given the helpers it shares with the others.
-if phase == "library" then
-    STEPS.library = dofile(tools_dir .. "/smoke-library.lua") {
-        booksDir = function()
-            return books_dir
-        end,
-        gesture = gesture,
-        lastDialog = function()
-            return last_dialog
-        end,
-        leaveReader = leaveReader,
-        open = open,
-        pressDialogButton = pressDialogButton,
-        shot = shot,
-        swipe = swipe,
-        tapAt = tapAt,
-        tapButton = tapButton,
-        tapText = tapText,
-        topName = topName,
-    }
+-- The other phases live in their own files, given the helpers they share.
+if phase:find("^edit") then
+    STEPS[phase] = dofile(tools_dir .. "/smoke-edit.lua")(helpers)[phase]
+elseif phase == "library" then
+    STEPS.library = dofile(tools_dir .. "/smoke-library.lua")(helpers)
+elseif phase == "refine" or phase == "plugins" then
+    STEPS[phase] = dofile(tools_dir .. "/smoke-" .. phase .. ".lua")(helpers)
 end
 
 local steps = assert(STEPS[phase], "unknown HEARTH_SMOKE_PHASE")
@@ -623,7 +548,8 @@ local function run(i)
     end
     steps[i]()
     -- Opening a book takes longer than a swipe; one pace per phase keeps it simple.
-    UIManager:scheduleIn(phase:find("^edit") and 1.5 or 2.5, function()
+    local quick = phase:find("^edit") or phase == "refine" or phase == "plugins"
+    UIManager:scheduleIn(quick and 1.5 or 2.5, function()
         run(i + 1)
     end)
 end

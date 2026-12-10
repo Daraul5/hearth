@@ -166,7 +166,7 @@ local function titleRow(edit, widget, width)
             end,
         }
     end
-    if widget and not edit.moving and WidgetSettings.get(widget.type) then
+    if widget and not edit.moving and WidgetSettings.editor(widget.type) then
         done = Flow.row(Tokens.px(Tokens.size.edit_row_gap), {
             PillButton.build {
                 text = _("Settings"),

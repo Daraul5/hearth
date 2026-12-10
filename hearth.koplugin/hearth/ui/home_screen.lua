@@ -84,10 +84,13 @@ end
 --- topmost widget only (koreader/frontend/dispatcher.lua:1519, ui/uimanager.lua:884), that is
 --- Hearth, so while it runs Hearth passes on the events it does not use to the file browser or
 --- the reader. Dialogs the action opens (history, front light, menu) appear over Hearth.
----@param action_id string
-function HomeScreen:runAction(action_id)
+---@param action string|table an action id, or a Dispatcher settings table
+function HomeScreen:runAction(action)
+    if type(action) == "string" then
+        action = { [action] = true }
+    end
     self._forward_events = true
-    Dispatcher:execute { [action_id] = true }
+    Dispatcher:execute(action)
     self._forward_events = false
 end
 

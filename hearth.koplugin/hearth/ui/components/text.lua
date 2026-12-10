@@ -109,4 +109,32 @@ function Text.box(opts)
     return TextBoxWidget:new(spec)
 end
 
+--- Wrapped text in pages `height` tall, showing page `page`: a long text read a screen at a
+--- time, as KOReader's own text boxes scroll (koreader/frontend/ui/widget/
+--- textboxwidget.lua:1398). Takes the options of Text.box, plus height and page.
+---@param opts table
+---@return table widget, integer page shown, integer pages
+function Text.pages(opts)
+    local box = TextBoxWidget:new {
+        text = opts.text,
+        face = Fonts.face(opts.style, opts.size),
+        bold = Fonts.bold(opts.style),
+        fgcolor = Tokens.color[opts.color or "ink"],
+        bgcolor = Tokens.color[opts.bgcolor or "card"],
+        alignment = opts.alignment or "left",
+        width = opts.width,
+        line_height = opts.line_height,
+        height = opts.height,
+        height_adjust = true,
+    }
+    local lines = #box.vertical_string_list
+    local per_page = math.max(1, box.lines_per_page or lines)
+    local pages = math.max(1, math.ceil(lines / per_page))
+    local page = math.max(1, math.min(pages, opts.page or 1))
+    for _ = 2, page do
+        box:scrollDown()
+    end
+    return box, page, pages
+end
+
 return Text

@@ -2,13 +2,15 @@
 Phase "library" of the smoke test (tools/smoke-patch.lua loads it with the helpers it shares).
 With the books of tools/smoke.sh, two of them read and favorites: opens the library from the
 "Library" shortcut, turns a page, filters, sorts by title, shows the list, sets a book's status
-and makes it a favorite through its sheet, opens KOReader's book information, searches (once
-with nothing found, once by an author written without accents) and opens the book found.
+and makes it a favorite through its sheet, opens the book's own sheet (its whole synopsis, four
+stars and a few words of review, KOReader's book information), searches (once with nothing
+found, once by an author written without accents) and opens the book found.
 
 Never shipped.
 --]]
 
 local BookList = require("ui/widget/booklist")
+local DocSettings = require("docsettings")
 local Geom = require("ui/geometry")
 local ReadCollection = require("readcollection")
 local ReaderUI = require("apps/reader/readerui")
@@ -28,6 +30,11 @@ return function(h)
     local function library()
         local top = UIManager:getTopmostVisibleWidget()
         return top and top.name == "hearth_library" and top or nil
+    end
+
+    local function bookSheet()
+        local top = UIManager:getTopmostVisibleWidget()
+        return top and top.name == "hearth_book" and top or nil
     end
 
     -- "16 of 16 books, page 1 of 2, grid all recent sheet=none", plus the search if any.
@@ -59,36 +66,9 @@ return function(h)
         )
     end
 
-    -- Taps the round button whose icon is assets/icons/<name>.svg.
-    local function tapIcon(name)
-        local function walk(widget, tap_area)
-            if type(widget) ~= "table" then
-                return nil
-            end
-            if widget.ges_events and widget.ges_events.TapArea then
-                tap_area = widget
-            end
-            if type(widget.file) == "string" and widget.file:match("/" .. name .. "%.svg$") then
-                return tap_area and tap_area.dimen
-            end
-            for _, child in ipairs(widget) do
-                local found = walk(child, tap_area)
-                if found then
-                    return found
-                end
-            end
-            return nil
-        end
-        local target = walk(UIManager:getTopmostVisibleWidget(), nil)
-        logger.info("Hearth smoke: icon found: " .. name .. ":", target and "yes" or "no")
-        if target then
-            h.tapAt(target)
-        end
-    end
-
     -- Searches the library through its text input.
     local function search(words)
-        tapIcon("search")
+        h.tapIcon("search")
         UIManager:nextTick(function()
             local dialog = h.lastDialog()
             logger.info("Hearth smoke: text input open:", dialog and "yes" or "no")
@@ -133,7 +113,7 @@ return function(h)
         function()
             logLibrary("after Title")
             h.shot("l5-by-title")
-            tapIcon("list")
+            h.tapIcon("list")
         end,
         function()
             logLibrary("after the list button")
@@ -152,7 +132,7 @@ return function(h)
         end,
         function()
             logLibrary("after the long press")
-            h.shot("l7-book-sheet")
+            h.shot("l7-hold-sheet")
             h.tapButton("On hold")
         end,
         function()
@@ -171,21 +151,73 @@ return function(h)
             )
             logger.info("Hearth smoke: favorite saved:", tostring(favorite))
             h.shot("l8-on-hold-and-favorite")
-            h.tapButton("Book information")
+            h.tapButton("Book sheet")
+        end,
+        function()
+            local sheet = bookSheet()
+            logger.info("Hearth smoke: on top after Book sheet:", h.topName())
+            logger.info(
+                "Hearth smoke: book sheet: synopsis",
+                sheet and sheet.details.synopsis and "yes" or "no",
+                "can review",
+                sheet and tostring(sheet.details.can_review) or "no"
+            )
+            h.shot("l9-book-sheet")
+            h.tapButton("Read all")
+        end,
+        function()
+            logger.info("Hearth smoke: on top after Read all:", h.topName())
+            h.shot("l10-synopsis")
+            h.swipe("west")
+        end,
+        function()
+            h.shot("l11-synopsis-page-2")
+            h.tapButton("Back to the sheet")
+        end,
+        function()
+            logger.info("Hearth smoke: on top after Back to the sheet:", h.topName())
+            -- The book is a favorite: the header's star is filled, the review's are not.
+            h.tapIcon("star-outline", 4)
+        end,
+        function()
+            h.tapText(translate("Tap to write a few words about the book…"))
+        end,
+        function()
+            local dialog = h.lastDialog()
+            logger.info("Hearth smoke: review input open:", dialog and "yes" or "no")
+            dialog:setInputText("Small and warm, like tea by the window.")
+            h.pressDialogButton(dialog, translate("Save"))
+        end,
+        function()
+            -- koreader/frontend/docsettings.lua: the sidecar KOReader's book status reads.
+            local summary = DocSettings:open(heldFile()):readSetting("summary") or {}
+            logger.info(
+                "Hearth smoke: review saved:",
+                tostring(summary.rating),
+                "stars,",
+                tostring(summary.note),
+                "status",
+                tostring(summary.status)
+            )
+            h.shot("l12-reviewed")
+            h.tapButton("All details")
         end,
         function()
             local top = UIManager:getTopmostVisibleWidget()
-            logger.info("Hearth smoke: book information over the library:", top ~= library())
-            h.shot("l9-book-information")
+            logger.info("Hearth smoke: book information over the sheet:", top ~= bookSheet())
+            h.shot("l13-book-information")
             UIManager:close(top)
         end,
         function()
-            logLibrary("after closing the book information")
+            h.tapIcon("arrow-left")
+        end,
+        function()
+            logLibrary("after closing the book sheet")
             search("zzzz")
         end,
         function()
             logLibrary("after searching zzzz")
-            h.shot("l10-nothing-found")
+            h.shot("l14-nothing-found")
             h.tapButton("Clear the search")
         end,
         function()
@@ -194,7 +226,7 @@ return function(h)
         end,
         function()
             logLibrary("after searching rios")
-            h.shot("l11-found")
+            h.shot("l15-found")
             h.tapText("The Garden of Hours")
         end,
         function()

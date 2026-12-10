@@ -105,7 +105,9 @@ function PillButton.build(opts)
         }
     end
     local frame = FrameContainer:new {
-        background = (enabled and opts.filled) and Tokens.color.ink or Tokens.color.card,
+        background = not (enabled and opts.filled) and Tokens.color.card
+            or opts.icon and Tokens.color.behind_icon
+            or Tokens.color.ink,
         color = enabled and Tokens.color.ink or Tokens.color.off_line,
         bordersize = border,
         radius = math.floor(height / 2),

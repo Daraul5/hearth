@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Writes a tiny EPUB with a title, an author and a few pages of text, for the smoke test.
+"""Writes a tiny EPUB with a title, an author and a few pages of text, for the smoke test; with a
+synopsis too when one is given (its paragraphs split by blank lines).
 
-Usage: tools/sample-epub.py OUT.epub "Title" "Author"
+Usage: tools/sample-epub.py OUT.epub "Title" "Author" ["Synopsis"]
 Never shipped: the books only live in the throwaway profile .koreader-smoke/books/.
 """
 
@@ -10,6 +11,12 @@ import zipfile
 from xml.sax.saxutils import escape
 
 out, title, author = sys.argv[1], escape(sys.argv[2]), escape(sys.argv[3])
+# As Calibre writes a synopsis: HTML inside dc:description, escaped once more.
+synopsis = "".join(
+    f"<p>{escape(part.strip())}</p>" for part in (sys.argv[4] if len(sys.argv) > 4 else "").split("\n\n")
+    if part.strip()
+)
+description = f"<dc:description>{escape(synopsis)}</dc:description>" if synopsis else ""
 
 PARAGRAPH = (
     "<p>The kettle sang on the stove while the rain kept time against the window. "
@@ -32,7 +39,7 @@ opf = f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:title>{title}</dc:title><dc:creator>{author}</dc:creator>
-    <dc:language>en</dc:language><dc:identifier id="id">hearth-smoke-{abs(hash(title))}</dc:identifier>
+    <dc:language>en</dc:language>{description}<dc:identifier id="id">hearth-smoke-{abs(hash(title))}</dc:identifier>
   </metadata>
   <manifest>{manifest}<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/></manifest>
   <spine toc="ncx">{spine}</spine>

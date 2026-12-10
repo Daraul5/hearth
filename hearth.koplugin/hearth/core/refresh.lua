@@ -55,4 +55,28 @@ function Refresh.region(widget, region)
     UIManager:setDirty(widget, "ui", region)
 end
 
+--- Shows a Hearth bottom sheet over what is on screen (hearth/ui/sheet_dialog.lua): "ui", only
+--- on the sheet's `region` (uimanager.lua:156).
+---@param widget table
+---@param region table Geom in screen coordinates
+function Refresh.openSheet(widget, region)
+    UIManager:show(widget, "ui", region)
+end
+
+--- Repaints a bottom sheet whose content changed. Every window is painted again, the ones under
+--- the sheet first, so that a sheet that got shorter leaves nothing of itself above it; the
+--- screen is refreshed with "ui" on `region` only, the old and new places of the sheet
+--- (uimanager.lua:581,1220).
+---@param region table Geom in screen coordinates
+function Refresh.sheetChanged(region)
+    UIManager:setDirty("all", "ui", region)
+end
+
+--- Closes a bottom sheet and repaints what it covered: "ui", on `region` (uimanager.lua:215).
+---@param widget table
+---@param region table Geom in screen coordinates
+function Refresh.closeSheet(widget, region)
+    UIManager:close(widget, "ui", region)
+end
+
 return Refresh

@@ -98,4 +98,25 @@ describe("WidgetSettings", function()
         assert.are.equal(1, config.goal)
         assert.is_false(WidgetSettings.set("shortcuts", config, 3))
     end)
+
+    it("has the quick goals of the goal sheet, within their ranges", function()
+        for _, widget_type in ipairs { "reading_today", "yearly_goal" } do
+            local spec = WidgetSettings.get(widget_type)
+            assert.is_true(#spec.presets >= 4)
+            for _, preset in ipairs(spec.presets) do
+                assert.is_true(preset >= spec.min and preset <= spec.max)
+                assert.are.equal(0, (preset - spec.min) % spec.step)
+            end
+        end
+    end)
+
+    it("names the sheet that edits each widget (milestone M7)", function()
+        assert.are.equal("goal", WidgetSettings.editor("reading_today"))
+        assert.are.equal("goal", WidgetSettings.editor("yearly_goal"))
+        assert.are.equal("action", WidgetSettings.editor("action"))
+        assert.are.equal("action", WidgetSettings.editor("plugin"))
+        assert.are.equal("shortcuts", WidgetSettings.editor("shortcuts"))
+        assert.are.equal("ornament", WidgetSettings.editor("ornament"))
+        assert.is_nil(WidgetSettings.editor("clock_date"))
+    end)
 end)

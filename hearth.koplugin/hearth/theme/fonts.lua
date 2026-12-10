@@ -33,6 +33,7 @@ local STYLES = {
     button = { file = "NotoSans-Bold.ttf", size = 26 },
     edit_title = { file = "NotoSans-Bold.ttf", size = 30 }, -- first line of the edit bar
     step = { file = "NotoSans-Bold.ttf", size = 34 }, -- − and + of the edit mode
+    goal_step = { file = "NotoSans-Regular.ttf", size = 64 }, -- − and + of the goal sheet
     control = { file = "NotoSans-Bold.ttf", size = 24 }, -- edit mode buttons, values, badge
     hint = { file = "NotoSans-Regular.ttf", size = 26 }, -- longer help line of the edit bar
     field = { file = "NotoSans-Regular.ttf", size = 30 }, -- text of an input field

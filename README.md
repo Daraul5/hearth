@@ -11,7 +11,7 @@ Una pantalla de inicio acogedora para [KOReader](https://github.com/koreader/kor
   - libros: leyendo ahora con «Continuar leyendo», recientes y favoritos;
   - estadísticas, con los números del plugin Estadísticas de KOReader: lectura de hoy con su meta, racha con calendario, esta semana y meta del año;
   - sistema: reloj y fecha, batería y Wi-Fi, accesos rápidos;
-  - inspiración: el subrayado del día, una nota rápida y un gatito con frase.
+  - inspiración: el subrayado del día, una nota rápida y un adorno con frase.
 - **Modo edición en pantalla**: mantén pulsado para añadir, mover, cambiar de tamaño o quitar widgets, y para crear, renombrar, ordenar o borrar vistas.
 - **Biblioteca** con todos los libros de tu carpeta de inicio: portadas o lista, filtros (leyendo, por leer, terminados, favoritos), orden, búsqueda sin acentos y una hoja con el estado de cada libro.
 - En español y en inglés, y funciona sola: no necesita ningún otro plugin de pantalla de inicio ni de estantería.

@@ -3,6 +3,18 @@
 ## Sin publicar
 
 ### Añadido
+- Refinamiento (hito M7), como en su demo:
+  - **Ficha del libro**: desde la hoja de un libro de la biblioteca, una pantalla con su portada, título, autor, serie, avance y estado (Leyendo, En pausa, Terminado); «Tu lectura» con el tiempo, los días y la última vez, del plugin Estadísticas; la **sinopsis** de los datos del libro, sin abrirlo, con «Leer toda» en una hoja que pasa páginas; la **reseña**, cinco estrellas y unas palabras escritas con el teclado de KOReader, guardadas donde las guarda KOReader; el formato, el tamaño y el idioma del archivo; «Todos los detalles» (la información de KOReader) y «Continuar leyendo» o «Empezar a leer». La estrella de arriba lo pone en favoritos;
+  - **hoja de metas** con − / + y metas rápidas (15, 30, 45, 60 y 90 minutos al día; 12, 24, 30 y 52 libros al año), con lo que llevas hoy o este año; se abre desde «Ajustes» o tocando «Meta del año»;
+  - widget **«Acceso»** (de 1×1 a 2×2): un botón para cualquier acción de KOReader o de un plugin instalado, elegida en el mismo menú que los gestos, con nombre propio (al elegir la acción se sugiere uno, como «Vista de calendario») y uno de 28 iconos de Hearth. Al añadirlo se abre su editor; si el nombre ocupa dos líneas, el icono se achica un poco para que quepa;
+  - widget **«Plugin»** (de 1×1 a 2×2), aparte de «Acceso»: abre uno de tus plugins, elegido en «Tus plugins», que son los «Plugins de usuario» de KOReader (los que instalaste tú), con nombre e icono propios. Si tienes más de cinco, «Tus plugins» muestra flechas a los lados y un punto por página, como la biblioteca y las vistas, con «Página 1 de 2: toca las flechas o desliza para ver más». Si el plugin tiene una sola entrada en el menú de KOReader, se abre directo; si tiene varias opciones, se abre su menú, el mismo de KOReader. Un plugin sin menú sale en gris y no se puede elegir;
+  - **«Accesos rápidos» editables**: hasta 6 botones que se ordenan, editan (qué abren, nombre e icono), quitan y añaden; cada botón abre una acción de KOReader o uno de tus plugins («Abre»);
+  - **4 iconos nuevos** (plugin, juego, cuadrícula y música): 32 en total;
+  - la **estantería «Favoritos»** abre la biblioteca de Hearth con el filtro «Favoritos», no la colección de KOReader; también hay una acción nueva, «Favoritos de Hearth», para los gestos y los accesos;
+  - **«Adorno con frase»** (antes «Gatito con frase»): gato, taza, vela, planta o libros, y frases propias que se añaden con el teclado o se quitan; un toque pasa a la siguiente.
+- `make smoke` tiene una fase nueva, `refine`, que edita los accesos rápidos, añade un «Acceso» con una acción del plugin Estadísticas y lo toca, cambia la figura y las frases del adorno y guarda una meta rápida; la de la biblioteca abre la ficha de un libro con sinopsis, la lee entera, le pone cuatro estrellas y una reseña y abre «Todos los detalles».
+- `make smoke` tiene otra fase, `plugins`, con tres plugins de usuario de prueba (`tools/smoke-plugins/`) y tres de relleno para que «Tus plugins» tenga dos páginas, que pasa con las flechas: pone uno en un botón de «Accesos rápidos» y otro en un widget «Plugin», comprueba que el que no tiene menú no se puede elegir, abre los dos (uno directo y otro con su menú) y abre la biblioteca en «Favoritos» desde la estantería.
+- Pruebas de los accesos, de los botones con un plugin, del adorno, de los datos de la ficha y de los iconos (`spec/m7_config_spec.lua`).
 - Widgets de Estadísticas y de Inspiración (hito M6), como en las demos:
   - **Lectura de hoy**: los minutos leídos hoy y la meta diaria (30 min de serie) con su barra y una ✓ al cumplirla; tocarlo abre el progreso de lectura de KOReader;
   - **Racha**: los días seguidos con lectura; grande, con el calendario de las últimas cuatro semanas y hoy marcado; en fila, con una vela y la mejor racha; pequeño, solo el número. Un día sin leer todavía no rompe la racha hasta que acaba. Tocarlo abre el calendario de lectura de KOReader;
@@ -29,6 +41,9 @@
 - `make smoke` ahora también prueba la biblioteca con 16 libros: pasar de página, filtrar, ordenar por título, ver la lista, poner un libro en pausa y en favoritos desde su hoja, abrir su información, buscar sin resultados y por un autor escrito sin acentos, y abrir el libro encontrado.
 
 ### Cambiado
+- «Información del libro» en la hoja de un libro de la biblioteca es ahora «Ficha del libro»; la información de KOReader sigue a un toque, en «Todos los detalles».
+- Las metas ya no usan el selector de números de KOReader, sino la hoja de metas de Hearth.
+- Las fases del modo edición de `make smoke` pasan a `tools/smoke-edit.lua`, y todas las fases reciben los mismos ayudantes.
 - El botón de la biblioteca de la cabecera y el acceso rápido «Biblioteca» abren ahora la biblioteca de Hearth en lugar del explorador de archivos, y llevan un libro abierto en lugar de la carpeta. La carpeta queda solo dentro de la biblioteca, para el explorador de archivos de KOReader (pedido tras probarlo en el Kindle).
 - Modo edición y gestión de vistas (hito M4), como en las demos:
   - se entra manteniendo pulsado (si es sobre un widget, queda elegido) o con el lápiz de la cabecera; «Listo» sale, guarda y limpia la pantalla con un refresco completo;

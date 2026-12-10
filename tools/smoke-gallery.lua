@@ -10,6 +10,9 @@ end
 
 local NOTE = { text = "Finish part two before the holidays and copy out the nice sentences." }
 
+-- The Statistics plugin's calendar, as a downloaded plugin's action would be kept.
+local CALENDAR = { name = "Calendario", icon = "chart", action = { stats_calendar_view = true } }
+
 local function view(id, name, widgets)
     return { id = id, name = name, cols = 4, rows = 6, widgets = widgets }
 end
@@ -85,6 +88,37 @@ return {
         view("g10", "Inspiration, large", {
             widget("k1", "daily_highlight", 1, 1, 4, 3),
             widget("k2", "quick_note", 1, 4, 4, 3, NOTE),
+        }),
+        -- Milestone M7: the action button at its four sizes (one without an action yet), the
+        -- ornament's other figures, and shortcuts of the reader's own.
+        view("g11", "Refined", {
+            widget("m1", "action", 1, 1, 1, 1, CALENDAR),
+            widget("m2", "action", 2, 1, 2, 1, CALENDAR),
+            widget("m3", "action", 4, 1, 1, 2, { icon = "moon" }),
+            widget("m4", "action", 1, 2, 2, 2, CALENDAR),
+            widget("m5", "ornament", 3, 2, 1, 1, { figure = "cup" }),
+            widget("m6", "ornament", 4, 3, 1, 1, { figure = "candle" }),
+            widget("m7", "ornament", 3, 3, 1, 1, { figure = "plant", phrases = {} }),
+            widget(
+                "m8",
+                "ornament",
+                1,
+                4,
+                4,
+                1,
+                { figure = "books", phrases = { "Un capítulo más" } }
+            ),
+            widget("m9", "shortcuts", 1, 5, 4, 2, {
+                items = {
+                    { name = "Lo leído", icon = "heart", action = { history = true } },
+                    {
+                        name = "Calendario",
+                        icon = "chart",
+                        action = { stats_calendar_view = true },
+                    },
+                    { name = "Sin acción", icon = "leaf" },
+                },
+            }),
         }),
     },
 }

@@ -27,8 +27,12 @@ make smoke    # prueba sin ventana: lee dos libros de prueba, abre Hearth, desli
               # reinicia y comprueba la vista, toca «Historial» y «Continuar leyendo», dibuja una
               # galería con cada widget en varios tamaños, recorre el modo edición (vista nueva,
               # widget 3×4, renombrar y borrar) y la biblioteca con 16 libros (páginas, filtro,
-              # orden, lista, hoja de un libro, búsqueda, abrir) y las estadísticas (compara con el
-              # plugin Estadísticas, metas, nota, gatito, subrayado del día); capturas en .koreader-smoke/shots/
+              # orden, lista, hoja y ficha de un libro con sinopsis y reseña, búsqueda, abrir), las
+              # estadísticas (compara con el plugin Estadísticas, hoja de metas, nota, adorno,
+              # subrayado del día), los editores de M7 (accesos rápidos, «Acceso» con una acción
+              # de un plugin, adorno, meta rápida) y tus plugins (tres de prueba en
+              # tools/smoke-plugins/: un acceso y un widget «Plugin» que los abren, y la
+              # estantería que abre «Favoritos»); capturas en .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
 ```

@@ -1,7 +1,7 @@
 --[[--
 Yearly goal: the books marked as finished this year against the goal (the widget's setting).
 Tall, one spine per book of the goal, filled as they are read; short, a line and a bar. Tapping
-it asks for the goal with KOReader's number picker (hearth/ui/prompts.lua).
+it opens the goal sheet (hearth/ui/goal_sheet.lua).
 --]]
 
 local CenterContainer = require("ui/widget/container/centercontainer")

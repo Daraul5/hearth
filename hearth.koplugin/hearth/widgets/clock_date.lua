@@ -30,7 +30,10 @@ local function dayName(wday)
     return names[wday]
 end
 
-local function monthName(month)
+--- Name of a month (1-12), in lower case as Spanish writes it.
+---@param month integer
+---@return string
+function ClockDate.monthName(month)
     local names = {
         _("January"),
         _("February"),
@@ -62,7 +65,7 @@ local function shortDate(date)
     return T(
         _("%1, %2 %3"),
         abbreviate(dayName(date.wday)),
-        abbreviate(monthName(date.month)),
+        abbreviate(ClockDate.monthName(date.month)),
         date.day
     )
 end
@@ -74,7 +77,7 @@ local function wideLayout(device, date, w, h, time_size)
         Text.line { text = capitalize(dayName(date.wday)), style = "title", size = 52 },
         VerticalSpan:new { width = Tokens.px(6) },
         Text.line {
-            text = T(_("%1 %2"), monthName(date.month), date.day),
+            text = T(_("%1 %2"), ClockDate.monthName(date.month), date.day),
             style = "body",
             size = 28,
             color = "muted",

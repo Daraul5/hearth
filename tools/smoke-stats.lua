@@ -10,8 +10,8 @@ helpers it shares. Also gives the gallery phase its sample reading days.
 - `finish()` marks three books of the library as finished without opening them, two this year
   with KOReader's own saving and one last year: the yearly goal must count two;
 - the steps tap each stats widget (KOReader's views open), change the yearly goal from the
-  edit mode, write a quick note, change the kitten's phrase, and open the highlight of the day,
-  which must open its book at the highlight.
+  edit mode's goal sheet, write a quick note, change the ornament's phrase, and open the
+  highlight of the day, which must open its book at the highlight.
 
 Never shipped.
 --]]
@@ -132,9 +132,6 @@ local function kind(top)
     if top.reader_statistics and top.start_day_of_week then
         return "calendar" -- plugins/statistics.koplugin/calendarview.lua:1097
     end
-    if top.value_widget then
-        return "number picker" -- koreader/frontend/ui/widget/spinwidget.lua:21
-    end
     return top.name or "other"
 end
 
@@ -199,24 +196,25 @@ return function(h)
             h.tapButton("Settings")
         end,
         function()
-            local top = UIManager:getTopmostVisibleWidget()
             logTop("after Settings")
-            if top and top.value_widget then
-                top.value_widget.value = 12
-                h.pressDialogButton(top, _("Save"))
-            end
+            h.shot("s6-goal-sheet")
+            -- One of the quick goals of hearth/core/widget_settings.lua.
+            h.tapText("12", 1, "quick goal 12")
+        end,
+        function()
+            h.tapButton("Save")
         end,
         function()
             logger.info("Hearth smoke: yearly goal:", widgetOf("yearly_goal").config.goal)
-            h.shot("s6-goal-12")
+            h.shot("s7-goal-12")
             h.tapButton("Done")
         end,
         function()
             h.swipe("west")
         end,
         function()
-            h.shot("s7-calm")
-            -- Default view 3: the highlight at 1,1, the kitten at 1,4, the note at 3,4.
+            h.shot("s8-calm")
+            -- Default view 3: the highlight at 1,1, the ornament at 1,4, the note at 3,4.
             h.pressCell("tap", 3, 4)
         end,
         function()
@@ -233,7 +231,7 @@ return function(h)
         end,
         function()
             logger.info("Hearth smoke: phrase:", widgetOf("ornament").config.phrase)
-            h.shot("s8-note-and-phrase")
+            h.shot("s9-note-and-phrase")
             h.pressCell("tap", 1, 1)
         end,
         function()
@@ -254,7 +252,7 @@ return function(h)
                     document:getCurrentPage()
                 )
             end
-            h.shot("s9-at-the-highlight")
+            h.shot("s10-at-the-highlight")
             h.leaveReader()
         end,
         function()

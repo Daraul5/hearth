@@ -1,13 +1,17 @@
 --[[--
 What widgets may ask the home screen for, through `ctx.actions` (hearth/data/context.lua): open
-a book or a highlight, run a KOReader action, show the library, and change a widget's config
-with KOReader's dialogs (hearth/ui/prompts.lua).
+a book or a highlight, run KOReader actions, open one of the reader's plugins, show the library
+or a message, and change a widget's config with Hearth's sheets (hearth/ui/widget_editors.lua)
+or KOReader's text input (hearth/ui/prompts.lua).
 --]]
 
 local filemanagerutil = require("apps/filemanager/filemanagerutil")
 local Compat = require("hearth/core/compat")
 local Highlights = require("hearth/data/highlights")
+local PluginMenu = require("hearth/ui/plugin_menu")
 local Prompts = require("hearth/ui/prompts")
+local WidgetEditors = require("hearth/ui/widget_editors")
+local _ = require("hearth/core/i18n").gettext
 
 local WidgetActions = {}
 
@@ -37,14 +41,35 @@ function WidgetActions.new(screen)
         end
     end
 
-    --- Runs a KOReader Dispatcher action, such as "history" (koreader/frontend/dispatcher.lua).
-    function actions.runAction(action_id)
-        screen:runAction(action_id)
+    --- Runs KOReader Dispatcher actions: an action id such as "history", or a settings table
+    --- of a Hearth button (koreader/frontend/dispatcher.lua:1486).
+    function actions.runAction(action)
+        screen:runAction(action)
     end
 
-    --- Shows Hearth's library over the home screen (hearth/ui/library_screen.lua).
-    function actions.openLibrary()
-        screen.open_library()
+    --- Opens one of the reader's plugins by its name (hearth/ui/plugin_menu.lua), or says why
+    --- it cannot: it is turned off, gone, or only runs with a book open.
+    function actions.openPlugin(name)
+        if not PluginMenu.open(screen.ui, name) then
+            actions.say(
+                _(
+                    "This plugin can't be opened here: check that it is on, in “Plugin management”"
+                )
+            )
+        end
+    end
+
+    --- Shows a short message over the home screen.
+    function actions.say(text)
+        screen:say(text)
+        screen:changed()
+    end
+
+    --- Shows Hearth's library over the home screen (hearth/ui/library_screen.lua), with one of
+    --- its filters ("favorites"…) when given.
+    ---@param filter string|nil
+    function actions.openLibrary(filter)
+        screen.open_library(filter)
     end
 
     --- Saves a change a widget made to its config, and draws it again.
@@ -53,9 +78,14 @@ function WidgetActions.new(screen)
         screen:changed()
     end
 
-    --- Asks for the setting of a widget, such as a goal (hearth/core/widget_settings.lua).
+    --- Opens the sheet of a widget, such as its goal (hearth/ui/widget_editors.lua).
     function actions.askSetting(widget_type, config)
-        Prompts.widgetSetting(widget_type, config, actions.configChanged)
+        WidgetEditors.open(screen.ctx, { type = widget_type, config = config }, function(message)
+            if message then
+                screen:say(message)
+            end
+            actions.configChanged()
+        end)
     end
 
     --- Asks for a text of several lines; `on_save` gets the new one.

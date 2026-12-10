@@ -1,8 +1,8 @@
 --[[--
 Hearth: a cozy home screen for KOReader.
 
-Entry point. Registers the main menu entries and the "hearth_show" and "hearth_library"
-Dispatcher actions, and opens or closes the home screen and the library.
+Entry point. Registers the main menu entries and the "hearth_show", "hearth_library" and
+"hearth_favorites" Dispatcher actions, and opens or closes the home screen and the library.
 
 @module koplugin.Hearth
 --]]
@@ -45,6 +45,12 @@ function Hearth:onDispatcherRegisterActions()
         title = _("Hearth library"),
         general = true,
     })
+    Dispatcher:registerAction("hearth_favorites", {
+        category = "none",
+        event = "HearthFavorites",
+        title = _("Hearth favorites"),
+        general = true,
+    })
 end
 
 function Hearth:addToMainMenu(menu_items)
@@ -73,8 +79,8 @@ function Hearth:onHearthShow()
     self._home = HomeScreen:new {
         store = Store.open(),
         ui = self.ui,
-        open_library = function()
-            self:onHearthLibrary()
+        open_library = function(filter)
+            self:showLibrary(filter)
         end,
         on_close = function()
             self._home = nil
@@ -84,14 +90,30 @@ function Hearth:onHearthShow()
     return true
 end
 
---- Shows the library, over the home screen when it is open, unless it is already open.
 function Hearth:onHearthLibrary()
+    return self:showLibrary()
+end
+
+--- Hearth's library with the "Favorites" filter, instead of KOReader's collection.
+function Hearth:onHearthFavorites()
+    return self:showLibrary("favorites")
+end
+
+--- Shows the library, over the home screen when it is open, unless it is already open. With a
+--- filter, the library opens with it, and remembers it as when the reader chooses it.
+---@param filter string|nil one of hearth/core/library_query.lua FILTERS
+---@return boolean
+function Hearth:showLibrary(filter)
     if self._library then
         return true
     end
-    logger.dbg("Hearth: opening the library")
+    logger.dbg("Hearth: opening the library", filter or "")
+    local store = Store.open()
+    if filter then
+        store:setLibrary("filter", filter)
+    end
     self._library = LibraryScreen:new {
-        store = Store.open(),
+        store = store,
         ui = self.ui,
         actions = self:libraryActions(),
         on_close = function()

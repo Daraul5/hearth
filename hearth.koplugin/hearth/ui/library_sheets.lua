@@ -182,18 +182,6 @@ local function topRow(book, width, actions)
     }
 end
 
--- Buttons of equal width side by side, `width` in all.
-local function equalRow(width, specs)
-    local gap = Tokens.px(Tokens.size.edit_row_gap)
-    local each = math.floor((width - (#specs - 1) * gap) / #specs)
-    local buttons = {}
-    for i, spec in ipairs(specs) do
-        spec.width = each
-        buttons[i] = PillButton.build(spec)
-    end
-    return Flow.row(gap, buttons)
-end
-
 --- Content of a book's sheet, `width` wide.
 ---@param book table from hearth/data/library.lua, with `cover_bb` when it has a cover
 ---@param actions table close, setStatus(book, status), toggleFavorite(book), info(book),
@@ -219,8 +207,8 @@ function LibrarySheets.book(width, book, actions)
         or _("Open")
     return Flow.column(Tokens.px(Tokens.size.sheet_gap), {
         topRow(book, width, actions),
-        SheetParts.labeled(_("Status"), equalRow(width, statuses)),
-        equalRow(width, {
+        SheetParts.labeled(_("Status"), SheetParts.equalRow(width, statuses)),
+        SheetParts.equalRow(width, {
             {
                 text = book.favorite and _("Remove from favorites") or _("Add to favorites"),
                 icon = book.favorite and "star" or "star-outline",
@@ -229,7 +217,7 @@ function LibrarySheets.book(width, book, actions)
                 end,
             },
             {
-                text = _("Book information"),
+                text = _("Book sheet"),
                 icon = "info",
                 on_tap = function()
                     actions.info(book)

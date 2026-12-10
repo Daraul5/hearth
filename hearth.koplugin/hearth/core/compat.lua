@@ -5,8 +5,12 @@ Each function says why it is needed and which KOReader version it was checked ag
 --]]
 
 local DataStorage = require("datastorage")
+local Dispatcher = require("dispatcher")
 local FontList = require("fontlist")
+local Menu = require("ui/widget/menu")
+local PluginLoader = require("pluginloader")
 local ffiUtil = require("ffi/util")
+local koreader_gettext = require("gettext")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 
@@ -149,6 +153,112 @@ function Compat.goToHighlight(ui, page, pos0)
         ui.link:addCurrentLocationToStack()
     end
     ui.bookmark:gotoBookmark(page, pos0)
+end
+
+-- The entries of Dispatcher:addSubMenu that choose actions: "Nothing" and its seven sections
+-- (koreader/frontend/dispatcher.lua:1054-1101, v2026.07.1). The entries after them arrange
+-- the actions and change how they run, which a Hearth button does not need.
+local ACTION_MENU_ENTRIES = 8
+
+--- The menu where KOReader's gestures choose their actions, every action of KOReader and of
+--- its plugins: it edits `location[key]`, a Dispatcher settings table, as the reader taps
+--- (koreader/frontend/dispatcher.lua:1054). KOReader keeps the list of actions to itself
+--- (dispatcher.lua:58), so Hearth shows this menu rather than a list of its own.
+---@param caller table gets `updated = true` when something changes
+---@param location table
+---@param key string
+---@return table menu items for a TouchMenu tab
+function Compat.actionMenu(caller, location, key)
+    local menu = {}
+    Dispatcher:addSubMenu(caller, menu, location, key)
+    for i = #menu, ACTION_MENU_ENTRIES + 1, -1 do
+        table.remove(menu, i)
+    end
+    menu.max_per_page = ACTION_MENU_ENTRIES
+    return menu
+end
+
+--- What a Dispatcher settings table runs, in words: "Nothing", the name of its only action, or
+--- "2 actions" (koreader/frontend/dispatcher.lua:809).
+---@param action table|nil
+---@return string
+function Compat.actionName(action)
+    return Dispatcher:menuTextFunc(action or {})
+end
+
+-- Hearth's own name, from its folder (koreader/frontend/pluginloader.lua:210).
+local OWN_NAME = "hearth"
+
+--- The reader's own plugins: those KOReader lists under "User plugins" in its plugin manager
+--- (koreader/frontend/pluginloader.lua:294-363, v2026.07.1), turned on, without Hearth. KOReader
+--- keeps its list of built-in plugins to itself (pluginloader.lua:26), so they are told apart by
+--- the names that list shows, a plugin's `fullname` (pluginloader.lua:104-115). The second
+--- section of the list is "User plugins" (pluginloader.lua:355-361).
+---@return table[] plugins, by title as KOReader sorts them (pluginloader.lua:308): name, title,
+--- description
+function Compat.userPlugins()
+    local sections = PluginLoader:genPluginManagerSubItem()
+    local listed = {}
+    for _, item in ipairs(sections[2] and sections[2].sub_item_table or {}) do
+        listed[item.text] = true
+    end
+    local outdated = " (" .. koreader_gettext("outdated") .. ")"
+    local plugins = {}
+    for _, plugin in ipairs((PluginLoader:loadPlugins())) do
+        local title = plugin.fullname or plugin.name
+        if plugin.name ~= OWN_NAME and (listed[title] or listed[title .. outdated]) then
+            plugins[#plugins + 1] = {
+                name = plugin.name,
+                title = title,
+                description = type(plugin.description) == "string" and plugin.description or nil,
+            }
+        end
+    end
+    table.sort(plugins, function(a, b)
+        return a.title < b.title
+    end)
+    return plugins
+end
+
+--- The text of a menu entry, as KOReader's menu shows it
+--- (koreader/frontend/ui/widget/menu.lua:1578).
+---@param entry table
+---@return string
+function Compat.menuText(entry)
+    return Menu.getMenuText(entry) or ""
+end
+
+--- The entries a plugin puts in KOReader's main menu, as it gives them to that menu
+--- (koreader/frontend/apps/filemanager/filemanagermenu.lua:878-883), sorted by their text. The
+--- plugin is the one the file browser or the reader runs now, kept under its name
+--- (filemanager.lua:379-384,424, apps/reader/readerui.lua:94-98,474); a plugin that only runs
+--- with a book open is not there in the file browser. Nil when the plugin is not running here,
+--- has no menu, or fails to give it: KOReader's menu also leaves those out
+--- (filemanagermenu.lua:879-882).
+---@param ui table the file browser or the reader
+---@param name string the plugin's name
+---@return table[]|nil entries
+function Compat.pluginMenu(ui, name)
+    local plugin = ui and rawget(ui, name)
+    if type(plugin) ~= "table" or type(plugin.addToMainMenu) ~= "function" then
+        return nil
+    end
+    local items = {}
+    local ok, err = pcall(plugin.addToMainMenu, plugin, items)
+    if not ok then
+        logger.warn("Hearth: the menu of plugin", name, "failed:", err)
+        return nil
+    end
+    local entries = {}
+    for _, entry in pairs(items) do
+        if type(entry) == "table" then
+            entries[#entries + 1] = entry
+        end
+    end
+    table.sort(entries, function(a, b)
+        return Compat.menuText(a) < Compat.menuText(b)
+    end)
+    return #entries > 0 and entries or nil
 end
 
 return Compat

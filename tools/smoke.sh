@@ -10,6 +10,19 @@ home="$PWD/.koreader-smoke"
 rm -rf "$home"
 mkdir -p "$home/plugins" "$home/patches" "$home/shots" "$home/books"
 ln -s "$PWD/hearth.koplugin" "$home/plugins/hearth.koplugin"
+# Three user plugins, as if downloaded, for the "plugins" phase (tools/smoke-plugins.lua), and
+# three more with one entry each, so that "Your plugins" has a second page.
+for plugin in tools/smoke-plugins/*.koplugin; do
+    ln -s "$PWD/$plugin" "$home/plugins/$(basename "$plugin")"
+done
+for extra in books clock notes; do
+    dir="$home/plugins/hearthsmoke$extra.koplugin"
+    mkdir -p "$dir"
+    printf 'return { fullname = "Smoke %s", description = "Filler for the smoke test." }\n' \
+        "$extra" > "$dir/_meta.lua"
+    sed "s/hearthsmokegame/hearthsmoke$extra/g; s/Smoke game/Smoke $extra/; s/game opened/$extra opened/" \
+        tools/smoke-plugins/hearthsmokegame.koplugin/main.lua > "$dir/main.lua"
+done
 cp tools/dev-patch-no-kobo-probe.lua "$home/patches/1-hearth-dev-no-kobo-probe.lua"
 cp tools/smoke-patch.lua "$home/patches/2-hearth-smoke.lua"
 # Two small sample books (fictional titles), for the history, the current book and favorites.
@@ -85,7 +98,7 @@ expect_in_order \
     "Hearth smoke: on top after continue: reader" \
     "Hearth smoke: book in the reader: the-garden-of-hours.epub" \
     "Hearth smoke: on top after closing: filemanager"
-# Every widget at its smallest and largest sizes, for the screenshots g1-g10.
+# Every widget at its smallest and largest sizes, for the screenshots g1-g11.
 cp tools/smoke-gallery.lua "$home/settings/hearth.lua"
 run_phase gallery
 expect_in_order "Hearth smoke: on top after closing: filemanager"
@@ -126,7 +139,6 @@ expect_in_order \
 while IFS='|' read -r file title author; do
     python3 -I tools/sample-epub.py "$home/books/$file.epub" "$title" "$author"
 done <<'BOOKS'
-a-house-of-paper-birds|A House of Paper Birds|Carmen Olmedo
 a-map-of-quiet-rivers|A Map of Quiet Rivers|Marta Ibáñez
 a-quiet-winter-kitchen|A Quiet Winter Kitchen|Rosa Méndez
 autumn-tea-for-two|Autumn Tea for Two|Julián Ortega
@@ -141,6 +153,20 @@ the-fox-and-the-lantern|The Fox and the Lantern|Héctor Salinas
 the-keeper-of-small-things|The Keeper of Small Things|Lucía Fernández
 the-orchard-letters|The Orchard Letters|Tomás Herrera
 BOOKS
+# The book whose sheet the library phase opens has a synopsis longer than its card (milestone
+# M7), as Calibre writes one: a few paragraphs.
+synopsis="$(cat <<'TEXT'
+In a narrow house at the end of a rainy street, Clara folds paper birds every evening and hangs them from the ceiling of her late grandmother's sewing room. Each bird carries a word she could not say aloud during the long winter, and by spring the room is so full of them that the light comes in white and trembling.
+
+When a letter arrives from a cousin she has never met, asking about a box of photographs her grandmother promised to keep, Clara begins to open drawers that have stayed shut for thirty years. She finds recipes written in two languages, a map of a village that no longer exists, and a bundle of birds folded by another pair of hands.
+
+The search takes her across the city on slow trams and into kitchens where strangers remember her grandmother better than she does: a baker who still keeps her favorite tin, a retired teacher who learned to fold birds from her, a widower who never returned a borrowed umbrella. Little by little, the paper birds begin to tell a second story, older than her own.
+
+A House of Paper Birds is a quiet novel about inheritance, about the things families say with their hands instead of their voices, and about the courage it takes to open a window in a room that has been closed for too long. It is a book to read with a cup of tea, on an afternoon with nowhere to be.
+TEXT
+)"
+python3 -I tools/sample-epub.py "$home/books/a-house-of-paper-birds.epub" "A House of Paper Birds" \
+    "Carmen Olmedo" "$synopsis"
 run_phase library
 expect_in_order \
     "Hearth smoke: on top after Library: hearth_library" \
@@ -153,7 +179,15 @@ expect_in_order \
     "Hearth smoke: library after the long press: 16 of 16 books, page 1 of 3, list all title sheet=book a-house-of-paper-birds.epub" \
     "Hearth smoke: status saved by KOReader: abandoned" \
     "Hearth smoke: favorite saved: true" \
-    "Hearth smoke: book information over the library: true" \
+    "Hearth smoke: on top after Book sheet: hearth_book" \
+    "Hearth smoke: book sheet: synopsis yes can review true" \
+    "Hearth smoke: on top after Read all: hearth_sheet" \
+    "Hearth smoke: on top after Back to the sheet: hearth_book" \
+    "Hearth smoke: icon found: star-outline: yes" \
+    "Hearth smoke: review input open: yes" \
+    "Hearth smoke: review saved: 4 stars, Small and warm, like tea by the window. status abandoned" \
+    "Hearth smoke: book information over the sheet: true" \
+    "Hearth smoke: library after closing the book sheet: 16 of 16 books, page 1 of 3, list all title sheet=none" \
     "Hearth smoke: library after searching zzzz: 0 of 16 books, page 1 of 1, list all title sheet=none search=zzzz" \
     "Hearth smoke: library after Clear the search: 16 of 16 books" \
     "Hearth smoke: library after searching rios: 1 of 16 books, page 1 of 1, list all title sheet=none search=rios" \
@@ -175,7 +209,8 @@ expect_in_order \
     "Hearth smoke: on top after Streak: calendar" \
     "Hearth smoke: on top after closing the calendar: hearth_home" \
     "Hearth smoke: button found: Settings: yes" \
-    "Hearth smoke: on top after Settings: number picker" \
+    "Hearth smoke: on top after Settings: hearth_sheet" \
+    "Hearth smoke: button found: quick goal 12: yes" \
     "Hearth smoke: yearly goal: 12" \
     "Hearth smoke: note input open: yes" \
     "Hearth smoke: note: Buy jasmine tea" \
@@ -185,6 +220,80 @@ expect_in_order \
     "Hearth smoke: at the highlight: yes" \
     "Hearth smoke: on top after closing: filemanager"
 grep -ho "Hearth: reading stats read in .*" "$log" | head -1 | sed 's/^/Estadísticas: /'
+
+# The editors of milestone M7, from fresh settings: shortcuts, an action button with a plugin's
+# action, the ornament and the yearly goal's sheet.
+rm "$home/settings/hearth.lua"
+run_phase refine
+expect_in_order \
+    "Hearth smoke: view after opening: 1" \
+    "Hearth smoke: on top after Settings: hearth_sheet" \
+    "Hearth smoke: shortcuts at first: hearth_library:-:library history:-:history file_search:-:search show_frontlight_dialog:-:light show_menu:-:settings" \
+    "Hearth smoke: icon found: arrow-down: yes" \
+    "Hearth smoke: shortcuts after moving down: history:-:history hearth_library:-:library" \
+    "Hearth smoke: on top after edit: hearth_sheet" \
+    "Hearth smoke: button found: name field: yes" \
+    "Hearth smoke: name input open: yes" \
+    "Hearth smoke: icon found: heart: yes" \
+    "Hearth smoke: shortcuts after saving: history:Lo leído:heart hearth_library:-:library" \
+    "Hearth smoke: on top after Done: hearth_home" \
+    "Hearth smoke: edit after the shortcuts: w5 moving=false sheet=none" \
+    "Hearth smoke: edit after leaving it: none moving=false sheet=none" \
+    "Hearth smoke: button found: Action button: yes" \
+    "Hearth smoke: on top after adding the action button: hearth_sheet" \
+    "Hearth smoke: view after adding the action button: 2" \
+    "Hearth smoke: button found: Choose: yes" \
+    "Hearth smoke: action found in KOReader's menu: yes" \
+    "Hearth smoke: icon found: chart: yes" \
+    "Hearth smoke: action button: stats_calendar_view chart named" \
+    "Hearth smoke: on top after the action button: calendar" \
+    "Hearth smoke: view after swipe west: 3" \
+    "Hearth smoke: on top after the yearly goal: hearth_sheet" \
+    "Hearth smoke: button found: quick goal 24: yes" \
+    "Hearth smoke: yearly goal: 24" \
+    "Hearth smoke: view after swipe west: 4" \
+    "Hearth smoke: on top after the ornament's Settings: hearth_sheet" \
+    "Hearth smoke: button found: Cup: yes" \
+    "Hearth smoke: phrase input open: yes" \
+    "Hearth smoke: ornament after editing: cup 3 phrases, last Té y un buen libro showing 1" \
+    "Hearth smoke: edit after Done: off" \
+    "Hearth smoke: ornament after a tap: cup 3 phrases, last Té y un buen libro showing 2" \
+    "Hearth smoke: on top after closing: filemanager"
+
+# The reader's own plugins (tools/smoke-plugins/), from fresh settings: a shortcut and a "Plugin"
+# widget that open them, and the shelf that opens the library's favorites.
+rm "$home/settings/hearth.lua"
+run_phase plugins
+expect_in_order \
+    "Hearth smoke: on top after Add button: hearth_sheet" \
+    "Hearth smoke: button found: Plugin: yes" \
+    "Hearth smoke: button found: Choose: yes" \
+    "Hearth smoke: on top after Choose: hearth_sheet" \
+    "Hearth smoke: user plugins: hearthsmokebooks:menu hearthsmokeclock:menu hearthsmokegame:menu hearthsmokemusic:menu hearthsmokenotes:menu hearthsmokequiet:none" \
+    "Hearth smoke: icon found: chevron-right: yes" \
+    "Hearth smoke: button found: Smoke quiet: yes" \
+    "Hearth smoke: on top after the plugin with no menu: hearth_sheet" \
+    "Hearth smoke: icon found: chevron-left: yes" \
+    "Hearth smoke: button found: Smoke music: yes" \
+    "Hearth smoke: on top after choosing a plugin: hearth_sheet" \
+    "Hearth smoke: shortcuts after adding: 6 plugin hearthsmokemusic Smoke music star-outline" \
+    "Hearth smoke: button found: Plugin: yes" \
+    "Hearth smoke: on top after adding the plugin: hearth_sheet" \
+    "Hearth smoke: button found: Smoke game: yes" \
+    "Hearth smoke: icon found: puzzle: yes" \
+    "Hearth smoke: plugin widget: plugin hearthsmokegame Smoke game puzzle" \
+    "Hearth smoke: plugin game opened" \
+    "Hearth smoke: on top after the plugin widget: hearth_home" \
+    "Hearth smoke: view after swipe east: 1" \
+    "Hearth smoke: button found: music shortcut: yes" \
+    "Hearth smoke: plugin menu: Play Playlist" \
+    "Hearth smoke: plugin music play" \
+    "Hearth smoke: on top after Play: hearth_home" \
+    "Hearth smoke: icon found: edit: yes" \
+    "Hearth smoke: button found: Shelf: yes" \
+    "Hearth smoke: library from the shelf: hearth_library favorites" \
+    "Hearth smoke: on top after the library: hearth_home" \
+    "Hearth smoke: on top after closing: filemanager"
 
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2

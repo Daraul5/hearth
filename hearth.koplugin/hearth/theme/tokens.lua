@@ -32,6 +32,9 @@ Tokens.color = {
     off_ink = Blitbuffer.COLOR_GRAY_9, -- text of a button that cannot be used now
     off_line = Blitbuffer.COLOR_LIGHT_GRAY, -- border of a button that cannot be used now
     divider = Blitbuffer.COLOR_LIGHT_GRAY, -- line between the rows of the library list
+    -- Behind an inverted icon, whose white turns into this black: a filled button with an
+    -- icon, the chosen cell of the icon grid. On `ink`, the icon would show a darker square.
+    behind_icon = Blitbuffer.COLOR_BLACK,
 }
 
 -- Sizes in design pixels (demos at 1072 px wide). Use them through Tokens.px().
@@ -134,6 +137,57 @@ Tokens.size = {
     option_gap = 22, -- between its radio and its text
     radio = 36, -- the radio circle
     radio_dot = 14, -- the dot inside the chosen one
+    -- Milestone M7, as in its demo. The goal sheet:
+    goal_step = 120, -- its round − and + buttons
+    goal_gap = 48, -- between them and the number
+    goal_value_w = 320, -- least room for the number and its unit
+    goal_unit_gap = 6, -- between the number and its unit
+    goal_row_pad = 8, -- above and below that row
+    preset_h = 68, -- a quick goal
+    -- The editors of the action button, the shortcuts and the ornament:
+    action_box_pad = 16, -- the box with the chosen action (24 on its left)
+    action_box_pad_left = 24,
+    action_icon = 40, -- the bolt in that box
+    icon_cell_h = 100, -- a cell of the icon grid
+    icon_cell_gap = 14, -- between the cells
+    icon_cell_radius = 24,
+    icon_glyph = 52, -- the icon in a cell, and in a row of a list
+    row_min_h = 100, -- a row of the shortcuts or of the phrases
+    row_pad_v = 10,
+    row_pad_left = 24,
+    row_pad_right = 16,
+    row_gap = 14, -- between the parts of a row
+    row_button = 64, -- the square buttons of a row (up, down, edit, remove)
+    row_button_icon = 28,
+    list_radius = 28, -- the card around the rows
+    figure_w = 144, -- a figure of the ornament sheet
+    figure_h = 90,
+    figure_pad_top = 14,
+    figure_pad_bottom = 12,
+    figure_gap = 12, -- between the figures, and between a figure and its name
+    -- The book sheet (a screen of its own):
+    book_top = 184, -- top of its first card
+    book_card_gap = 24, -- between its cards
+    book_main_h = 400, -- the card with the cover
+    book_main_pad = 28,
+    book_cover_w = 220,
+    book_cover_h = 330,
+    book_cover_gap = 32,
+    book_stats_h = 144, -- "Your reading"
+    book_stats_pad = 20,
+    book_synopsis_h = 324,
+    book_synopsis_pad_top = 24,
+    book_synopsis_pad_h = 32,
+    book_synopsis_pad_bottom = 28,
+    book_review_h = 200,
+    book_review_pad_top = 20,
+    book_review_pad_bottom = 22,
+    book_block_gap = 12, -- between the heading of a card and its text
+    book_status_h = 60, -- the status buttons
+    book_footer_top = 1348,
+    star_button = 60, -- a star of the review
+    star_icon = 44,
+    star_gap = 4,
 }
 
 -- Book spines of the shelf widget, repeated in this order: width (design px), height (share of

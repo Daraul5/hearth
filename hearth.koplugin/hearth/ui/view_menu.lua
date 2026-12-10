@@ -1,17 +1,14 @@
 --[[--
 "View" sheet of the edit mode, as in the demos: the view's name (a tap opens KOReader's text
 input), a new view, moving the view left or right, the size of its grid, and deleting it with
-a second tap. The wallpaper block of the demos comes with milestone M7.
+a second tap. The wallpaper block of the demos comes with milestone M8.
 --]]
 
 local CenterContainer = require("ui/widget/container/centercontainer")
-local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
-local LeftContainer = require("ui/widget/container/leftcontainer")
 local Flow = require("hearth/ui/components/flow")
 local PillButton = require("hearth/ui/components/pill_button")
 local SheetParts = require("hearth/ui/sheet_parts")
-local TapArea = require("hearth/ui/components/tap_area")
 local Text = require("hearth/ui/components/text")
 local Tokens = require("hearth/theme/tokens")
 local N_ = require("hearth/core/i18n").ngettext
@@ -22,25 +19,7 @@ local ViewMenu = {}
 
 -- The name, in a field that opens the text input.
 local function nameField(edit, width)
-    local border = Tokens.px(Tokens.size.border)
-    local pad = Tokens.px(Tokens.size.field_pad)
-    local h = Tokens.px(Tokens.size.field_h)
-    local inner_w = width - 2 * (border + pad)
-    local field = FrameContainer:new {
-        background = Tokens.color.card,
-        color = Tokens.color.ink,
-        bordersize = border,
-        radius = math.floor(h / 2),
-        padding = 0,
-        padding_left = pad,
-        padding_right = pad,
-        LeftContainer:new {
-            dimen = Geom:new { w = inner_w, h = h - 2 * border },
-            allow_mirroring = false,
-            Text.line { text = edit:view().name, style = "field", max_width = inner_w },
-        },
-    }
-    return TapArea.wrap(field, function()
+    return SheetParts.field(edit:view().name, width, function()
         edit:askName()
     end)
 end

@@ -3,9 +3,9 @@ Hearth's library: every book of KOReader's home folder on full-screen pages, as 
 list, with filters, four orders and a search by title or author (milestone M5, as in its demo).
 
 A tap on a book opens it where it was left; a long press shows its sheet (status, favorites,
-book information). Swipe left or right, or use the arrows, to change page: no scrolling, so
-e-ink leaves no ghosts. CoverBrowser, when it is on, reads in the background the covers of
-the page on screen that it has never seen, as its own mosaic view does.
+the book's own sheet of milestone M7). Swipe left or right, or use the arrows, to change page:
+no scrolling, so e-ink leaves no ghosts. CoverBrowser, when it is on, reads in the background
+the covers of the page on screen that it has never seen, as its own mosaic view does.
 --]]
 
 local BD = require("ui/bidi")
@@ -17,6 +17,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
+local BookScreen = require("hearth/ui/book_screen")
 local Library = require("hearth/data/library")
 local LibraryBar = require("hearth/ui/library_bar")
 local LibraryCovers = require("hearth/ui/library_covers")
@@ -267,13 +268,32 @@ function LibraryScreen:bookActions()
             self:changed()
         end,
         info = function(book)
-            self:closeSheet()
-            Library.showInfo(self.ui, book.file)
+            self.sheet = nil
+            self:rebuild()
+            self:showBook(book)
         end,
         open = function(book)
             self:openBook(book)
         end,
     }
+end
+
+--- Shows a book's own sheet over the library (hearth/ui/book_screen.lua). The library shows
+--- what changed there once it closes.
+function LibraryScreen:showBook(book)
+    Refresh.open(BookScreen:new {
+        ui = self.ui,
+        book = book,
+        open_book = function()
+            self:openBook(book)
+        end,
+        on_close = function(changed)
+            if changed and not self._closed then
+                self:query()
+                self:rebuild()
+            end
+        end,
+    })
 end
 
 --- Gestures reach the library before its books do: with a sheet open, they belong to the

@@ -21,9 +21,11 @@ local function names()
         clock_date = _("Clock and date"),
         battery_wifi = _("Battery and Wi-Fi"),
         shortcuts = _("Shortcuts"),
+        action = _("Action button"),
+        plugin = _("Plugin"),
         daily_highlight = _("Highlight of the day"),
         quick_note = _("Quick note"),
-        ornament = _("Kitten with a phrase"),
+        ornament = _("Ornament with a phrase"),
     }
 end
 
