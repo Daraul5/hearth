@@ -24,7 +24,13 @@ and runs KOReader once per phase, with the same profile:
 - phase "plugins": the reader's own plugins, from a shortcut and a "Plugin" widget
   (tools/smoke-plugins.lua);
 - phase "menu": the top menu of milestone M8, at home and in the reader, and the wallpapers
-  (tools/smoke-menu.lua).
+  (tools/smoke-menu.lua);
+- phases "start" and "start-history": Hearth opening by itself at start and after a book
+  (milestone M9, tools/smoke-start.lua).
+
+Hearth opens by itself over every new file browser. The other phases expect KOReader's browser
+under their steps, so this patch turns that off before KOReader shows it, and the "start" phases
+turn it on.
 
 Never shipped.
 --]]
@@ -47,6 +53,15 @@ local books_dir = assert(os.getenv("HEARTH_SMOKE_BOOKS"), "HEARTH_SMOKE_BOOKS is
 local OLDER_BOOK = books_dir .. "/letters-from-the-lighthouse.epub"
 local LAST_BOOK = books_dir .. "/the-garden-of-hours.epub"
 local Screen = Device.screen
+
+-- The patch runs before KOReader loads its plugins (koreader/reader.lua:190), so Hearth's folder
+-- goes into the module path here; the plugin later gets the same, already loaded, store.
+do
+    package.path = os.getenv("KO_HOME") .. "/plugins/hearth.koplugin/?.lua;" .. package.path
+    local store = require("hearth/core/store").open()
+    store:setStartAsHome(phase:find("^start") ~= nil)
+    store:flush()
+end
 
 local function shot(name)
     -- koreader/base/ffi/framebuffer.lua:566
@@ -540,6 +555,18 @@ elseif phase == "library" then
     STEPS.library = dofile(tools_dir .. "/smoke-library.lua")(helpers)
 elseif phase == "refine" or phase == "plugins" or phase == "menu" then
     STEPS[phase] = dofile(tools_dir .. "/smoke-" .. phase .. ".lua")(helpers)
+elseif phase:find("^start") then
+    STEPS[phase] = dofile(tools_dir .. "/smoke-start.lua")(helpers)[phase]
+end
+if phase == "start-history" then
+    -- What KOReader does when it starts with its history (koreader/reader.lua:294-295), which a
+    -- folder given at start, as tools/smoke.sh gives, skips (reader.lua:248-251).
+    local showFiles = FileManager.showFiles
+    FileManager.showFiles = function(...)
+        showFiles(...)
+        FileManager.showFiles = showFiles
+        FileManager.instance.history:onShowHist()
+    end
 end
 
 local steps = assert(STEPS[phase], "unknown HEARTH_SMOKE_PHASE")

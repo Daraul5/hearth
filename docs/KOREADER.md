@@ -152,4 +152,14 @@ Si el Kindle se actualiza, se cambia la etiqueta y se vuelve a comprobar lo de e
 
 ## Arranque
 
-- `start_with` decide con qué arranca KOReader (`reader.lua:255`). Hearth se mostrará como pantalla de inicio en el hito M9; antes hay que estudiar ese punto.
+- **«Iniciar con»:** el ajuste `start_with` decide con qué arranca KOReader (`reader.lua:255`; su menú, `frontend/apps/filemanager/filemanagermenu.lua:999-1009`). Con `"last"` abre el último libro (`reader.lua:282-286`). Si no, crea el explorador y, con `"history"`, `"favorites"` o `"folder_shortcuts"`, abre esa ventana encima (`reader.lua:294-299`).
+- **El explorador nuevo:** solo se crea con `FileManager:showFiles` (`frontend/apps/filemanager/filemanager.lua:1310-1330`, «the *only* safe way»), que crea sus plugins dentro de su `init` (`filemanager.lua:417-429`) y luego lo muestra. `UIManager:show` mete la ventana en la pila y le manda el evento `Show` (`frontend/ui/uimanager.lua:167-186`), que llega a sus plugins porque son sus hijos (`filemanager.lua:379-384`). Hearth decide en su `init` sin documento (E4) y se abre en ese `Show`, antes de que se pinte nada: el explorador nunca se ve solo, porque `_repaint` empieza por la ventana más alta que cubre la pantalla (`uimanager.lua:1229-1250`). Lo que KOReader abre después, como el historial de «Iniciar con», queda encima de Hearth.
+- **Arrancar con una carpeta** (`reader.lua:248-251`) se salta «Iniciar con»: lo hace uno de los lanzadores del Kindle (`platform/kindle/launchpad/koreader.ini:3`) y la prueba de humo. Por eso Hearth no lee `start_with`.
+- **La casita del explorador:** su barra de título tiene a la izquierda el botón `home`, que al tocarlo va a la carpeta de inicio con `FileManager:onHome` (`filemanager.lua:128-131,865-870`) y al mantenerlo abre el menú de carpetas (`:131,1350`). `IconButton` lee su `callback` al tocarlo (`frontend/ui/widget/iconbutton.lua:102-104,137`), así que `Compat.setBrowserHomeButton` lo cambia en ese explorador. «Ir a la carpeta de inicio» del menú + llama a `onHome` directamente (`filemanager.lua:701-705`) y no cambia. Al girar, `FileManager:reinit` vuelve a crear la barra y manda `SetDimensions` (`:789-803`), donde Hearth la vuelve a cambiar.
+- **De un libro al explorador:** `ReaderUI:showFileManager(file)` crea un explorador nuevo si no hay uno (`frontend/apps/reader/readerui.lua:581-596`). Lo llaman, entre otros:
+  - `Home` (`readerui.lua:929-934`), que es también la acción «Explorador de archivos» de los gestos (`frontend/dispatcher.lua:61`);
+  - el botón del explorador en el menú de KOReader (`frontend/apps/reader/modules/readermenu.lua:43-50`);
+  - «Abrir el explorador» al terminar un libro (`frontend/apps/reader/modules/readerstatus.lua:169-173`).
+
+  Hearth se abre sobre todos ellos, salvo cuando su biblioteca pide las carpetas de KOReader (`core/start_home.lua`). `onHome` cierra el libro y crea el explorador en la misma llamada, así que «Salir del libro» puede pedir Hearth aunque esté apagado (`StartHome.always`).
+- **Abrir un libro cierra el explorador** (`readerui.lua:787-788`), y con él la pantalla de inicio de Hearth (`onCloseWidget` de `main.lua`).

@@ -17,9 +17,10 @@ Una pantalla de inicio acogedora para [KOReader](https://github.com/koreader/kor
 - **Ficha del libro**: portada, avance, estado, tu tiempo de lectura, la sinopsis sin abrir el libro y tu reseña con estrellas y unas palabras, guardada donde la guarda KOReader.
 - **Menú de arriba**, con la pestaña de arriba o deslizando hacia abajo: brillo, modo oscuro, Wi-Fi, girar y «Menú de KOReader», que abre el de siempre. Dentro de un libro sale en lugar del de KOReader, con la portada, el capítulo, el % y lo que queda, y «Salir del libro»; ahí se puede apagar.
 - **Fondos de pantalla**: once de serie y los tuyos, que basta con copiar a `koreader/settings/hearth/wallpapers/` (y `nombre-noche.png` para el modo oscuro). Uno general y, si quieres, otro por vista.
+- **Es tu pantalla de inicio**: se abre sola al arrancar KOReader y al cerrar un libro, y la casita del explorador de archivos regresa a ella. Respeta «Iniciar con» de KOReader y se puede apagar.
 - En español y en inglés, y funciona sola: no necesita ningún otro plugin de pantalla de inicio ni de estantería.
 
-Lo que falta: el inicio automático, con la primera versión (hito M9).
+Lo que falta para la primera versión (hito M9): medir la velocidad en el Kindle y publicar el zip.
 
 ## Instalar en el Kindle
 

@@ -314,4 +314,30 @@ function Compat.giveBackReaderMenu(ui)
     end
 end
 
+--- The house button of the file browser's title bar: a tap goes to KOReader's home folder,
+--- calling FileManager:onHome (koreader/frontend/apps/filemanager/filemanager.lua:128-131,
+--- 865-870). `open` takes that tap on this browser, or nil gives it back. The button reads its
+--- callback when tapped (ui/widget/iconbutton.lua:102-104,137). Only the tap changes: the
+--- "Go to HOME folder" entry of the + menu and the Home event still go to the folder
+--- (filemanager.lua:701-705), and a long press on the house still opens the folder menu
+--- (:131,1350). The browser builds its title bar again when the screen turns (:789-803), so
+--- this is called again then. Checked on KOReader v2026.07.1; returns false, and changes
+--- nothing, if the button is not as expected.
+---@param fm table the file browser
+---@param open function|nil
+---@return boolean
+function Compat.setBrowserHomeButton(fm, open)
+    local button = type(fm) == "table"
+        and type(fm.title_bar) == "table"
+        and fm.title_bar.left_button
+    if type(button) ~= "table" or type(button.callback) ~= "function" then
+        logger.warn("Hearth: the file browser's house button is not as expected; left as it is")
+        return false
+    end
+    button.callback = open or function()
+        fm:onHome()
+    end
+    return true
+end
+
 return Compat

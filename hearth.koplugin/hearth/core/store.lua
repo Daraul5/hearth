@@ -169,6 +169,21 @@ function Store:setReaderMenu(on)
     end
 end
 
+--- Whether Hearth opens by itself when KOReader starts and when a book closes (milestone M9,
+--- hearth/core/start_home.lua): yes, unless turned off.
+---@return boolean
+function Store:startAsHome()
+    return self._data.start_as_home ~= false
+end
+
+---@param on boolean
+function Store:setStartAsHome(on)
+    if self:startAsHome() ~= on then
+        self._data.start_as_home = on
+        self._dirty = true
+    end
+end
+
 --- Writes pending changes to disk (koreader/frontend/luasettings.lua:102,108,270). A setting
 --- that went away (the global wallpaper set to none) is deleted from the file too.
 function Store:flush()

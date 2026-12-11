@@ -355,8 +355,32 @@ if grep -n "prueba-noche\|\._prueba" "$log" | grep -i "wallpapers after"; then
     exit 1
 fi
 
+# Hearth opening by itself (milestone M9): at start and after a book, already on top as the
+# browser shows, but not over KOReader's folders asked for from the library, where the house
+# button goes back to Hearth, nor with the setting off. Then KOReader starting with its history
+# over the browser (koreader/reader.lua:294-295), which stays in sight.
+run_phase start
+expect_in_order \
+    "Hearth smoke: on top at start: hearth_home" \
+    "Hearth smoke: on top in the book: reader" \
+    "Hearth smoke: on top after Home: hearth_home" \
+    "Hearth smoke: on top right after the menu's file browser: hearth_home" \
+    "Hearth smoke: on top after the menu's file browser: hearth_home" \
+    "Hearth smoke: on top after Library in the book: hearth_library" \
+    "Hearth smoke: icon found: folder: yes" \
+    "Hearth smoke: on top after the library's folders: filemanager" \
+    "Hearth smoke: on top after the browser's house: hearth_home" \
+    "Hearth smoke: on top after Home with it off: filemanager" \
+    "Hearth smoke: on top after the house with it off: filemanager"
+run_phase start-history
+expect_in_order "Hearth smoke: on top at start with the history: history"
+
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2
+    exit 1
+fi
+if grep -n "Hearth: the file browser's house button is not as expected" "$home"/koreader-*.log; then
+    echo "Falló: no se pudo cambiar la casita del explorador" >&2
     exit 1
 fi
 

@@ -3,6 +3,11 @@
 ## Sin publicar
 
 ### Añadido
+- **Hearth es la pantalla de inicio** (hito M9): se abre solo al arrancar KOReader y cada vez que un libro vuelve al explorador, sea con «Salir del libro», con el botón del explorador del menú de KOReader, con el gesto o al terminar el libro.
+  - Se abre a la vez que el explorador, así que este no se ve ni un momento.
+  - Respeta «Iniciar con» de KOReader: si arranca con el historial, los favoritos o los atajos de carpetas, esa ventana se abre encima; con «último libro», Hearth sale al cerrarlo.
+  - El botón de carpetas de la biblioteca, desde un libro, deja el explorador de KOReader a la vista, y la casita de arriba a la izquierda regresa a Hearth. Al mantenerla pulsada sigue saliendo el menú de carpetas de KOReader.
+  - Se apaga en *Herramientas → Hearth → Hearth como pantalla de inicio*; entonces la casita vuelve a ir a la carpeta de inicio y «Salir del libro» sigue abriendo Hearth.
 - Menú de arriba y fondos de pantalla (hito M8), como en las demos:
   - **menú de arriba en el inicio**: se abre con la pestaña de arriba al centro o deslizando hacia abajo desde el borde de arriba. La hora y la fecha (si cabe entera), la batería, **«Menú de KOReader»**, que abre el menú del explorador sobre Hearth, y la X; el brillo con − / +, 12 segmentos que se tocan y el valor; «Modo oscuro», «Wi-Fi» y «Girar». Se cierra con la X, deslizando hacia arriba o tocando debajo;
   - **menú de arriba en los libros**: un toque arriba, o deslizar hacia abajo, abre el de Hearth en lugar del de KOReader, con la tarjeta del libro: portada, título, autor, capítulo, la barra con el % y **«Salir del libro»** en la misma fila (vuelve a Hearth), «pág. X de Y · quedan N páginas del capítulo (≈ tiempo)» y «Hoy llevas N min · racha de N días». Su botón **«Menú de KOReader»** abre el de siempre. Se apaga en *Herramientas → Hearth → Menú de arriba de Hearth en los libros*, y entonces el libro abre el de KOReader como antes;

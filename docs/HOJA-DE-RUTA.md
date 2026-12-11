@@ -31,9 +31,10 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
   - Se creía que «Hoy llevas N min» no contaba la sesión en curso: el plugin Estadísticas solo escribe en su base cada 50 vueltas de página, al cerrar el libro y al guardar los ajustes (`koreader/plugins/statistics.koplugin/main.lua:28,2625-2633,2672-2674,2689-2690`).
   - Pero Hearth ya le pide guardar antes de leer la base (`Compat.saveReadingStats` en `hearth/core/compat.lua:139`, llamado desde `hearth/data/reading_now.lua:37`), como hace el propio plugin antes de sus vistas (`main.lua:2953`).
   - Solo queda fuera la página en curso, que el plugin también deja fuera (`main.lua:919-921`), así que los números coinciden con los suyos.
-- [ ] **Hito M9, lo esencial** (mediano).
-  - Hearth sale al arrancar KOReader y al cerrar un libro, con un interruptor para apagarlo.
-  - Debe respetar la opción «Iniciar con» de KOReader (`start_with`: `koreader/reader.lua:255-263`, `koreader/frontend/apps/filemanager/filemanagermenu.lua:999-1009`). Con «último libro», KOReader abre el libro y Hearth aparece solo al cerrarlo.
+- [x] **Hito M9, lo esencial** (mediano; hecho el 2026-12-11 y probado en el Kindle).
+  - Hearth sale al arrancar KOReader y al cerrar un libro, con un interruptor para apagarlo (*Herramientas → Hearth → Hearth como pantalla de inicio*).
+  - Respeta la opción «Iniciar con» de KOReader (`start_with`: `koreader/reader.lua:255-263`, `koreader/frontend/apps/filemanager/filemanagermenu.lua:999-1009`) sin leerla: se abre en el evento `Show` del explorador, y lo que KOReader abre después, como el historial, queda encima. Con «último libro», KOReader abre el libro y Hearth aparece solo al cerrarlo. Cómo funciona: «Arranque» en `docs/KOREADER.md`.
+  - La casita del explorador regresa a Hearth.
 - [ ] **Medir en el Kindle** (chico). Cuánto tardan en abrir el inicio y la biblioteca; la regla E3 pide menos de 1 s.
   - La biblioteca recorre toda la carpeta de inicio cada vez que se abre. Con cientos de libros, quizá haya que guardar la lista entre aperturas.
 - [ ] **Versión 1.0** (chico).

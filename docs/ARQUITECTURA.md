@@ -12,7 +12,7 @@ hearth/
 │   ├── _meta.lua                # nombre visible y descripción (sin `name`: ver docs/KOREADER.md)
 │   ├── main.lua                 # registro en KOReader: menú, acciones, menú de arriba del lector, ciclo de vida
 │   ├── hearth/                  # todos los módulos propios (regla A1)
-│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · library_query · wallpapers · light_steps · compat
+│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · library_query · wallpapers · light_steps · start_home · compat
 │   │   ├── data/    books · stats · device · highlights · reading_now · library · wallpaper_files
 │   │   ├── ui/      home_screen · view_header · view_page · page_dots · toaster
 │   │   │            edit_mode · edit_bar · edit_overlay · widget_picker · view_menu · sheet_parts
@@ -31,7 +31,7 @@ hearth/
 
 Hoy (hito M8) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings`, `shortcut_list`, `ornament_config`, `book_facts`, `wallpapers`, `light_steps` y `compat`;
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings`, `shortcut_list`, `ornament_config`, `book_facts`, `wallpapers`, `light_steps`, `start_home` y `compat`;
 - `data/`: `books`, `device`, `context`, `library`, `stats`, `highlights`, `book_details`, `reading_now` y `wallpaper_files`;
 - `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, `widget_actions`, `prompts`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`), la ficha del libro (`book_screen`, `book_cards`), las hojas de ajustes de los widgets (`sheet_dialog`, `widget_editors`, `goal_sheet`, `action_editor`, `action_picker`, `plugin_picker`, `shortcuts_editor`, `ornament_editor`), `plugin_menu`, el menú de arriba (`quick_menu`, `quick_menu_parts`, `reader_card`), los fondos (`home_wallpaper`, `wallpaper_image`, `wallpaper_sheet`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`, `bar`, `fit`, `chip`, `top_card`, `menu_handle`);
 - `theme/` (con `icon_set`, los 72 iconos que se pueden poner a un botón, en páginas de 24), `widgets/names.lua` y los quince widgets del catálogo;
@@ -48,7 +48,7 @@ El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno d
   views = { { id = "v1", name = "Leyendo", cols = 4, rows = 6,
               widgets = { { id = "w2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } },
   library = { mode = "grid", filter = "all", sort = "recent" },
-  wallpaper = "ramitas.png", reader_menu = false }
+  wallpaper = "ramitas.png", reader_menu = false, start_as_home = false }
 ```
 
 - `library` guarda cómo se dejó la biblioteca: `mode` (`grid` o `list`), `filter` (`all`, `reading`, `new`, `complete`, `favorites`) y `sort` (`recent`, `title`, `author`, `progress`). Si falta o un valor no es válido, se usa el de serie; no hizo falta migración.
@@ -58,8 +58,7 @@ El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno d
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
 - `config` de cada widget (regla D5): `goal` en «Lectura de hoy» (minutos al día, 30 de serie) y en «Meta del año» (libros, 30 de serie), con sus límites en `core/widget_settings.lua`; `text` en «Nota rápida»; `figure`, `phrases` y `phrase` (el número de la frase en pantalla) en «Adorno con frase»; `items` (hasta 6 botones con `name`, `icon` y `action`, o `kind = "plugin"` y `plugin`) en «Accesos rápidos», que sin él muestra los cinco de serie; `name`, `icon` y `action` en «Acceso»; y `name`, `icon`, `kind = "plugin"` y `plugin` en «Plugin». `action` es una tabla de acciones de Dispatcher, la misma que guardan los gestos de KOReader; `plugin` es el nombre de la carpeta del plugin sin `.koplugin`. Un valor que falta o no vale se lee como el de serie.
-- `wallpaper` es el fondo general: el nombre de un archivo de `assets/wallpapers/` o de `settings/hearth/wallpapers/`, o nada. Cada vista puede tener el suyo en `wallpaper`: un archivo, `"none"` para ninguno, o nada para usar el general. Un archivo que ya no está se dibuja sin fondo. `reader_menu = false` deja en el lector el menú de arriba de KOReader; sin el campo, se usa el de Hearth. Son opcionales: no hizo falta migración.
-- Campos que llegarán con su hito, sin migración porque es opcional: `start_as_home` (M9).
+- `wallpaper` es el fondo general: el nombre de un archivo de `assets/wallpapers/` o de `settings/hearth/wallpapers/`, o nada. Cada vista puede tener el suyo en `wallpaper`: un archivo, `"none"` para ninguno, o nada para usar el general. Un archivo que ya no está se dibuja sin fondo. `reader_menu = false` deja en el lector el menú de arriba de KOReader; sin el campo, se usa el de Hearth. `start_as_home = false` (hito M9) hace que Hearth ya no se abra solo; sin el campo, se abre. Son opcionales: no hizo falta migración.
 
 ## Contrato de un widget
 
@@ -125,6 +124,11 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - «Salir del libro» manda `Home` al lector y, en el siguiente tic, abre Hearth sobre el explorador;
   - se apaga en el menú de Hearth («Menú de arriba de Hearth en los libros»): `reader_menu = false`, y el lector vuelve a su menú;
   - cada botón envía un evento de KOReader (`SetFlIntensity`, `ToggleNightMode`, `ToggleWifi`, `SwapRotation`, `ShowMenu`, `Home`; regla C20); se cierra con la X, deslizando hacia arriba, tocando debajo o con Atrás.
+- **Pantalla de inicio** (hito M9): Hearth se abre solo sobre cada explorador nuevo, es decir, al arrancar KOReader y cada vez que un libro vuelve al explorador (con `Home`, con el botón del explorador del menú de KOReader o al terminar el libro):
+  - `main.lua` lo decide en su `init` sin documento (`core/start_home.lua`, puro, con tests) y la abre en el evento `Show` del explorador, antes de que se pinte: el explorador no se ve ni un momento;
+  - así respeta «Iniciar con» de KOReader: el historial, los favoritos o los atajos de carpetas se abren encima de Hearth; con «último libro», Hearth sale al cerrarlo;
+  - el botón de carpetas de la biblioteca, desde un libro, deja el explorador de KOReader a la vista, y la casita de su barra de título regresa a Hearth (`Compat.setBrowserHomeButton`; al mantenerla sigue el menú de carpetas de KOReader);
+  - se apaga en el menú de Hearth («Hearth como pantalla de inicio»): `start_as_home = false`, y la casita vuelve a ir a la carpeta de inicio. «Salir del libro» del menú de arriba abre Hearth aunque esté apagado (`StartHome.always`).
 - **Fondos de pantalla** (hito M8):
   - los de serie están en `assets/wallpapers/` y los tuyos en `settings/hearth/wallpapers/` (PNG o JPG); un archivo tuyo con el nombre de uno de serie lo sustituye. `core/wallpapers.lua` (puro, con tests) arma la lista, empareja `nombre-noche.png` (o `-night`) con su fondo de día, salta los ocultos y los de más de 4 MB, y calcula el tamaño para cubrir la pantalla; `data/wallpaper_files.lua` lee las carpetas;
   - basta con copiar el archivo: la lista se vuelve a leer cada vez que se abre el selector;
@@ -156,4 +160,3 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - **«Plugin»** (`widgets/plugin.lua`, dibujado como el «Acceso») y los botones de «Accesos rápidos» con `kind = "plugin"`: abren uno de los plugins de usuario. `ui/plugin_picker.lua` («Tus plugins», cinco por página, con las flechas y los puntos de `SheetParts.pager`) los lista con `Compat.userPlugins` (los «Plugins de usuario» de la gestión de plugins de KOReader, sin Hearth); `ui/plugin_menu.lua` pide al plugin sus entradas del menú principal (`Compat.pluginMenu`) y, si hay una sola sin opciones, la ejecuta como un toque en el menú de KOReader; si no, muestra sus opciones en ese mismo menú. Un plugin que no corre aquí (desactivado, o que solo funciona con un libro abierto) se avisa con un mensaje;
   - **Favoritos:** la estantería, y la acción `hearth_favorites`, abren la biblioteca con el filtro «Favoritos» (`main.lua` `showLibrary`), que se recuerda como cuando lo elige el lector;
   - **«Adorno con frase»** (`ui/ornament_editor.lua`, `core/ornament_config.lua`): una de cinco figuras y hasta seis frases propias.
-- **Pantalla de inicio** (hito M9): se muestra al arrancar y al cerrar un libro, según `start_as_home`.

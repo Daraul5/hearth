@@ -2,8 +2,9 @@
 Hearth: a cozy home screen for KOReader.
 
 Entry point. Registers the main menu entries and the "hearth_show", "hearth_library" and
-"hearth_favorites" Dispatcher actions, and opens or closes the home screen and the library. In
-the reader (milestone M8), Hearth's top menu takes the place of KOReader's, unless turned off.
+"hearth_favorites" Dispatcher actions, and opens or closes the home screen and the library. The
+home screen opens by itself when KOReader starts and when a book closes (milestone M9). In the
+reader (milestone M8), Hearth's top menu takes the place of KOReader's. Both can be turned off.
 
 @module koplugin.Hearth
 --]]
@@ -21,6 +22,7 @@ local LibraryScreen = require("hearth/ui/library_screen")
 local QuickMenu = require("hearth/ui/quick_menu")
 local ReadingNow = require("hearth/data/reading_now")
 local Refresh = require("hearth/core/refresh")
+local StartHome = require("hearth/core/start_home")
 local Store = require("hearth/core/store")
 local _ = require("hearth/core/i18n").gettext
 
@@ -34,6 +36,37 @@ local Hearth = WidgetContainer:extend {
 function Hearth:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
+    if not self.ui.document then
+        -- A new file browser: KOReader has just started on it, or a book has just closed. It is
+        -- only ever created by FileManager:showFiles, which creates its plugins and then shows
+        -- it (koreader/frontend/apps/filemanager/filemanager.lua:417-429,1311-1330).
+        self._open_on_show = StartHome.onNewBrowser(Store.open():startAsHome())
+    end
+end
+
+--- The file browser has just gone on screen: KOReader tells it with a Show event, which reaches
+--- its plugins (koreader/frontend/ui/uimanager.lua:186, filemanager.lua:379-384). By now it has
+--- its title bar, built after its plugins (filemanager.lua:417-431), for the house button.
+--- Hearth opens over it right now, before anything is painted, so the browser never flashes by;
+--- whatever KOReader opens next, such as the history it can start with (koreader/reader.lua:
+--- 294-299), goes over Hearth. Not consumed.
+function Hearth:onShow()
+    self:applyBrowserHome()
+    if self._open_on_show then
+        self._open_on_show = false
+        self:onHearthShow()
+    end
+end
+
+--- In the file browser, a tap on its house button goes back to Hearth while Hearth is the home
+--- screen, and to KOReader's home folder otherwise (hearth/core/compat.lua).
+function Hearth:applyBrowserHome()
+    if self.ui.document then
+        return
+    end
+    Compat.setBrowserHomeButton(self.ui, Store.open():startAsHome() and function()
+        self:onHearthShow()
+    end or nil)
 end
 
 function Hearth:onDispatcherRegisterActions()
@@ -57,6 +90,15 @@ function Hearth:onDispatcherRegisterActions()
     })
 end
 
+-- The help of the menu entry that makes Hearth the home screen.
+local function startAsHomeHelp()
+    return _("Hearth opens by itself when KOReader starts and when you close a book.")
+        .. " "
+        .. _("In the file browser, the house button goes back to Hearth.")
+        .. " "
+        .. _("If KOReader starts on history, favorites or folder shortcuts, those stay on top.")
+end
+
 function Hearth:addToMainMenu(menu_items)
     menu_items.hearth = {
         text = _("Hearth"),
@@ -72,6 +114,18 @@ function Hearth:addToMainMenu(menu_items)
                 text = _("Hearth library"),
                 callback = function()
                     self:onHearthLibrary()
+                end,
+            },
+            {
+                text = _("Hearth as home screen"),
+                help_text = startAsHomeHelp(),
+                checked_func = function()
+                    return Store.open():startAsHome()
+                end,
+                callback = function()
+                    local store = Store.open()
+                    store:setStartAsHome(not store:startAsHome())
+                    self:applyBrowserHome()
                 end,
             },
             {
@@ -167,11 +221,14 @@ function Hearth:libraryActions()
             closeHome()
             filemanagerutil.openFile(self.ui, file)
         end,
-        --- KOReader's file browser, closing the book if one is open.
+        --- KOReader's file browser, closing the book if one is open; the new browser stays in
+        --- sight, without Hearth over it.
         folders = function()
             closeHome()
             if self.ui.document then
-                Dispatcher:execute { filemanager = true }
+                StartHome.without(function()
+                    Dispatcher:execute { filemanager = true }
+                end)
             end
         end,
         --- Back to Hearth's home screen: under the library, or opened now.
@@ -234,23 +291,23 @@ function Hearth:showReaderMenu()
     logger.dbg("Hearth: top menu open in the reader")
 end
 
---- "Exit book": KOReader closes the book and shows its file browser
---- (koreader/frontend/apps/reader/readerui.lua:929-934), over which Hearth opens on the next
---- tick, as its "Open Hearth" action does (the event reaches the window on top,
---- uimanager.lua:884).
+--- "Exit book": KOReader closes the book and shows a new file browser
+--- (koreader/frontend/apps/reader/readerui.lua:929-934), over which Hearth opens as it shows,
+--- even with Hearth as the home screen turned off (hearth/core/start_home.lua).
 function Hearth:exitBook()
-    self.ui:handleEvent(Event:new("Home"))
-    UIManager:nextTick(function()
-        UIManager:sendEvent(Event:new("HearthShow"))
+    StartHome.always(function()
+        self.ui:handleEvent(Event:new("Home"))
     end)
 end
 
 --- The screen turned or changed size (koreader/frontend/apps/filemanager/filemanager.lua:803,
---- apps/reader/modules/readerview.lua:915): the home screen is laid out again. Not consumed.
+--- apps/reader/modules/readerview.lua:915): the home screen is laid out again, and the file
+--- browser's new title bar gets its house button back. Not consumed.
 function Hearth:onSetDimensions()
     if self._home then
         self._home:resize()
     end
+    self:applyBrowserHome()
 end
 
 --- KOReader saves its settings: on close, before sleep and on exit

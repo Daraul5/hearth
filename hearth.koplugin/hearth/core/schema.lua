@@ -206,6 +206,11 @@ function Schema.load(data, names, migrations)
     if type(data.reader_menu) ~= "boolean" then
         data.reader_menu = nil
     end
+    -- Milestone M9, optional: whether Hearth opens by itself when KOReader starts and when a
+    -- book closes (nil means yes).
+    if type(data.start_as_home) ~= "boolean" then
+        data.start_as_home = nil
+    end
     return data, problems
 end
 
