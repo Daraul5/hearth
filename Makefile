@@ -6,7 +6,7 @@ export PATH := $(HOME)/.luarocks/bin:$(PATH)
 LUA_FILES    = $(shell find $(PLUGIN) spec tools -name '*.lua')
 KINDLE_DIR  := /koreader/plugins/$(PLUGIN)
 
-.PHONY: help check syntax lint fmt fmt-check test run smoke deploy release
+.PHONY: help check syntax lint fmt fmt-check test run smoke deploy release wallpapers
 
 help:
 	@echo "make check      formato + sintaxis LuaJIT + luacheck + tests (obligatorio antes de cada commit)"
@@ -16,6 +16,7 @@ help:
 	@echo "make smoke      prueba automática en KOReader de escritorio: abre Hearth, hace capturas y cierra"
 	@echo "make deploy     copia el plugin al Kindle por MTP (kindle-mtp)"
 	@echo "make release    crea dist/hearth.koplugin-<versión>.zip"
+	@echo "make wallpapers convierte los fondos de tools/wallpapers/ en los PNG de $(PLUGIN)/assets/wallpapers/"
 
 check: fmt-check syntax lint test
 	@echo "check: todo correcto"
@@ -48,3 +49,9 @@ deploy:
 
 release:
 	tools/release.sh
+
+# Each SVG of tools/wallpapers/ becomes a PNG of the screen's size in the 16 greys of e-ink.
+wallpapers:
+	@for f in tools/wallpapers/*.svg; do \
+		tools/make-wallpaper.sh "$$f" "$(PLUGIN)/assets/wallpapers/$$(basename "$$f" .svg).png" || exit 1; \
+	done

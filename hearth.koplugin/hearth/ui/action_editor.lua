@@ -3,7 +3,8 @@ The editor of a button (milestone M7, as in its demo), for the "Action button" a
 widgets and for each button of "Shortcuts", which may open either: the action it runs, chosen
 with KOReader's action menu (hearth/ui/action_picker.lua), or the plugin it opens, chosen among
 the reader's own (hearth/ui/plugin_picker.lua); its name, written with KOReader's keyboard; and
-its icon, from Hearth's set (hearth/theme/icon_set.lua). "Save" asks for what it opens and a name
+its icon, from Hearth's set (hearth/theme/icon_set.lua), in pages of 24 turned with arrows and
+dots or a swipe, opening on the page of the icon it has. "Save" asks for what it opens and a name
 first.
 --]]
 
@@ -33,8 +34,9 @@ local ActionEditor = {}
 
 -- Longest name, in characters, as the demo's field.
 local NAME_MAX = 20
--- Columns of the icon grid.
+-- Columns of the icon grid, three rows to a page (IconSet.PER_PAGE).
 local ICON_COLUMNS = 8
+local ICON_PAGES = IconSet.pages()
 
 --- A name cut to NAME_MAX characters, counting accented letters as one
 --- (koreader/frontend/util.lua:469).
@@ -178,11 +180,14 @@ local function iconCell(name, cell_w, chosen, on_tap)
     )
 end
 
-local function iconGrid(width, chosen, pick)
+-- A page of the icon grid, and below it the arrows and dots of its pages (hearth/ui/sheet_parts).
+local function iconGrid(width, chosen, pick, page, turn)
     local gap = Tokens.px(Tokens.size.icon_cell_gap)
     local cell_w = math.floor((width - (ICON_COLUMNS - 1) * gap) / ICON_COLUMNS)
     local rows, row = {}, {}
-    for _, name in ipairs(IconSet.NAMES) do
+    local first = (page - 1) * IconSet.PER_PAGE + 1
+    for i = first, math.min(#IconSet.NAMES, first + IconSet.PER_PAGE - 1) do
+        local name = IconSet.NAMES[i]
         row[#row + 1] = iconCell(name, cell_w, name == chosen, function()
             pick(name)
         end)
@@ -193,6 +198,9 @@ local function iconGrid(width, chosen, pick)
     end
     if #row > 0 then
         rows[#rows + 1] = Flow.row(gap, row)
+    end
+    if ICON_PAGES > 1 then
+        rows[#rows + 1] = SheetParts.pager(width, page, ICON_PAGES, turn)
     end
     return Flow.column(gap, rows)
 end
@@ -226,8 +234,15 @@ function ActionEditor.open(opts)
     local draft = opts.button
     draft.icon = IconSet.valid(draft.icon, draft.kind == "plugin" and IconSet.PLUGIN or nil)
     local plugins = Compat.userPlugins()
+    local icon_page = IconSet.page(draft.icon)
     local suggested
     local dialog
+    local function turnIcons(page)
+        if page >= 1 and page <= ICON_PAGES and page ~= icon_page then
+            icon_page = page
+            dialog:changed()
+        end
+    end
     -- The name follows what the button opens while the reader has not written one.
     local function suggest(name)
         if not draft.name or draft.name == "" or draft.name == suggested then
@@ -270,45 +285,51 @@ function ActionEditor.open(opts)
         dialog:onClose()
         opts.on_save(ShortcutList.tidy(draft))
     end
-    dialog = SheetDialog.open(function(self, width)
-        local gap = Tokens.px(Tokens.size.sheet_gap)
-        local plugin = draft.kind == "plugin"
-        local parts = {
-            SheetParts.titleRow(opts.title, width, function()
-                self:onClose()
-            end, opts.subtitle),
-        }
-        if opts.choose_kind then
-            parts[#parts + 1] = SheetParts.labeled(
-                _("Opens"),
-                kindRow(width, draft, function(kind)
-                    draft.kind = kind
-                    self:changed()
-                end)
-            )
+    dialog = SheetDialog.open(
+        function(self, width)
+            local gap = Tokens.px(Tokens.size.sheet_gap)
+            local plugin = draft.kind == "plugin"
+            local parts = {
+                SheetParts.titleRow(opts.title, width, function()
+                    self:onClose()
+                end, opts.subtitle),
+            }
+            if opts.choose_kind then
+                parts[#parts + 1] = SheetParts.labeled(
+                    _("Opens"),
+                    kindRow(width, draft, function(kind)
+                        draft.kind = kind
+                        self:changed()
+                    end)
+                )
+            end
+            local box = chosenBox(width, draft, plugins, plugin and choosePlugin or chooseAction)
+            parts[#parts + 1] = SheetParts.labeled(plugin and _("Plugin") or _("Action"), box)
+            for _, part in ipairs {
+                SheetParts.labeled(
+                    _("Name"),
+                    SheetParts.field(draft.name, width, askName, _("Button name"))
+                ),
+                SheetParts.labeled(
+                    _("Icon"),
+                    iconGrid(width, draft.icon, function(name)
+                        draft.icon = name
+                        self:changed()
+                    end, icon_page, turnIcons)
+                ),
+                SheetParts.cancelSave(width, function()
+                    self:onClose()
+                end, save),
+            } do
+                parts[#parts + 1] = part
+            end
+            return Flow.column(gap, parts)
+        end,
+        opts.on_close,
+        function(delta)
+            turnIcons(icon_page + delta)
         end
-        local box = chosenBox(width, draft, plugins, plugin and choosePlugin or chooseAction)
-        parts[#parts + 1] = SheetParts.labeled(plugin and _("Plugin") or _("Action"), box)
-        for _, part in ipairs {
-            SheetParts.labeled(
-                _("Name"),
-                SheetParts.field(draft.name, width, askName, _("Button name"))
-            ),
-            SheetParts.labeled(
-                _("Icon"),
-                iconGrid(width, draft.icon, function(name)
-                    draft.icon = name
-                    self:changed()
-                end)
-            ),
-            SheetParts.cancelSave(width, function()
-                self:onClose()
-            end, save),
-        } do
-            parts[#parts + 1] = part
-        end
-        return Flow.column(gap, parts)
-    end, opts.on_close)
+    )
     return dialog
 end
 

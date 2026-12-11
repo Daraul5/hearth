@@ -6,7 +6,7 @@ three more that tools/smoke.sh makes, so that "Your plugins" has two pages.
 
 - "Shortcuts": a sixth button that opens a plugin, chosen in "Your plugins"
   (hearth/ui/plugin_picker.lua), whose arrows turn its pages; the plugin with no menu cannot
-  be chosen;
+  be chosen; its icon is on the third page of icons;
 - a new "Plugin" widget opens its editor at once, gets the game, its name and an icon, and a tap
   on it opens the game;
 - a tap on the new shortcut shows the music player's options in KOReader's menu, and one runs;
@@ -90,6 +90,16 @@ return function(h)
         function()
             logTop("after choosing a plugin")
             h.shot("p3-plugin-chosen")
+            h.tapIcon("chevron-right")
+        end,
+        function()
+            h.tapIcon("chevron-right")
+        end,
+        function()
+            h.shot("p3b-third-icon-page")
+            h.tapIcon("headphones")
+        end,
+        function()
             h.tapButton("Save")
         end,
         function()

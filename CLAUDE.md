@@ -35,6 +35,7 @@ make smoke    # prueba sin ventana: lee dos libros de prueba, abre Hearth, desli
               # estantería que abre «Favoritos»); capturas en .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
+make wallpapers  # convierte tools/wallpapers/*.svg en los PNG de assets/wallpapers/ (ImageMagick)
 ```
 
 ## Commits

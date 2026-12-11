@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="1448" viewBox="0 0 1072 1448">
+<!-- Hearth wallpaper «hojas». tools/make-wallpaper.sh turns it into a PNG. -->
+<defs><pattern id="p" width="280" height="280" patternUnits="userSpaceOnUse"><rect width="280" height="280" fill="#EEEEEE"/><g fill="none" stroke="#AAAAAA" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(24 24) scale(3) rotate(0 12 12)"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l7-7"/></g><g transform="translate(168 96) scale(3) rotate(75 12 12)"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l7-7"/></g><g transform="translate(70 176) scale(3) rotate(-35 12 12)"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l7-7"/></g></g><g fill="#BBBBBB"><circle cx="236" cy="36" r="4"/><circle cx="150" cy="246" r="4"/><circle cx="24" cy="150" r="3"/></g></pattern></defs>
+<rect width="1072" height="1448" fill="url(#p)"/>
+</svg>

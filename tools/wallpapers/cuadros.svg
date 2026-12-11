@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="1448" viewBox="0 0 1072 1448">
+<!-- Hearth wallpaper «cuadros». tools/make-wallpaper.sh turns it into a PNG. -->
+<defs><pattern id="p" width="64" height="64" patternUnits="userSpaceOnUse"><rect width="64" height="64" fill="#EEEEEE"/><rect width="32" height="64" fill="#DDDDDD"/><rect width="64" height="32" fill="#DDDDDD"/><rect width="32" height="32" fill="#CCCCCC"/></pattern></defs>
+<rect width="1072" height="1448" fill="url(#p)"/>
+</svg>

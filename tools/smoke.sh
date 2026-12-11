@@ -276,7 +276,10 @@ expect_in_order \
     "Hearth smoke: icon found: chevron-left: yes" \
     "Hearth smoke: button found: Smoke music: yes" \
     "Hearth smoke: on top after choosing a plugin: hearth_sheet" \
-    "Hearth smoke: shortcuts after adding: 6 plugin hearthsmokemusic Smoke music star-outline" \
+    "Hearth smoke: icon found: chevron-right: yes" \
+    "Hearth smoke: icon found: chevron-right: yes" \
+    "Hearth smoke: icon found: headphones: yes" \
+    "Hearth smoke: shortcuts after adding: 6 plugin hearthsmokemusic Smoke music headphones" \
     "Hearth smoke: button found: Plugin: yes" \
     "Hearth smoke: on top after adding the plugin: hearth_sheet" \
     "Hearth smoke: button found: Smoke game: yes" \

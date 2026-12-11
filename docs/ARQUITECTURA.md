@@ -34,8 +34,8 @@ Hoy (hito M6) existen:
 - `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings`, `shortcut_list`, `ornament_config`, `book_facts` y `compat`;
 - `data/`: `books`, `device`, `context`, `library`, `stats`, `highlights` y `book_details`;
 - `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, `widget_actions`, `prompts`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`), la ficha del libro (`book_screen`, `book_cards`), las hojas de ajustes de los widgets (`sheet_dialog`, `widget_editors`, `goal_sheet`, `action_editor`, `action_picker`, `plugin_picker`, `shortcuts_editor`, `ornament_editor`), `plugin_menu` y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`, `bar`, `fit`);
-- `theme/` (con `icon_set`, los 32 iconos que se pueden poner a un botón), `widgets/names.lua` y los quince widgets del catálogo;
-- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía, que es también una de las figuras del adorno; las otras cuatro son `ornament-*.svg`, y los 32 iconos que se pueden poner a un botón).
+- `theme/` (con `icon_set`, los 72 iconos que se pueden poner a un botón, en páginas de 24), `widgets/names.lua` y los quince widgets del catálogo;
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía, que es también una de las figuras del adorno; las otras cuatro son `ornament-*.svg`, y los 72 iconos que se pueden poner a un botón) y `wallpapers/` (los once fondos de serie en PNG, de 1072×1448 y 16 grises, que se podrán elegir en el hito M8; sus dibujos en SVG están en `tools/wallpapers/` y `make wallpapers` los convierte con `tools/make-wallpaper.sh`).
 
 El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno de una versión más nueva de Hearth, se dibuja como una tarjeta con su nombre y su tamaño.
 
@@ -57,7 +57,7 @@ El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno d
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
 - `config` de cada widget (regla D5): `goal` en «Lectura de hoy» (minutos al día, 30 de serie) y en «Meta del año» (libros, 30 de serie), con sus límites en `core/widget_settings.lua`; `text` en «Nota rápida»; `figure`, `phrases` y `phrase` (el número de la frase en pantalla) en «Adorno con frase»; `items` (hasta 6 botones con `name`, `icon` y `action`, o `kind = "plugin"` y `plugin`) en «Accesos rápidos», que sin él muestra los cinco de serie; `name`, `icon` y `action` en «Acceso»; y `name`, `icon`, `kind = "plugin"` y `plugin` en «Plugin». `action` es una tabla de acciones de Dispatcher, la misma que guardan los gestos de KOReader; `plugin` es el nombre de la carpeta del plugin sin `.koplugin`. Un valor que falta o no vale se lee como el de serie.
-- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M9), `wallpaper` y `reader_menu` (M8) y `wallpaper` por vista (M7).
+- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M9), `wallpaper` y `reader_menu` (M8) y `wallpaper` por vista (M8).
 
 ## Contrato de un widget
 

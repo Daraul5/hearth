@@ -137,8 +137,9 @@ describe("OrnamentConfig", function()
 end)
 
 describe("IconSet", function()
-    it("has the 32 icons of the demo, each with its file", function()
-        assert.are.equal(32, #IconSet.NAMES)
+    it("has the 72 icons of the demo, each with its file, in full pages", function()
+        assert.are.equal(72, #IconSet.NAMES)
+        assert.are.equal(0, #IconSet.NAMES % IconSet.PER_PAGE)
         local seen = {}
         for _, name in ipairs(IconSet.NAMES) do
             assert.is_nil(seen[name])
@@ -147,6 +148,17 @@ describe("IconSet", function()
             assert.is_true(Helpers.exists(path), path)
         end
         assert.is_true(Helpers.exists(Helpers.PLUGIN_DIR .. "/assets/icons/bolt.svg"))
+        -- The page where the editor opens: the icon's, or the first for one on none.
+        assert.are.equal(3, IconSet.pages())
+        assert.are.same({ 1, 1, 2, 3, 3, 1, 1 }, {
+            IconSet.page("library"),
+            IconSet.page("info"),
+            IconSet.page("light"),
+            IconSet.page("plug"),
+            IconSet.page("palette"),
+            IconSet.page(IconSet.DEFAULT),
+            IconSet.page(nil),
+        })
         assert.are.equal("heart", IconSet.valid("heart"))
         assert.are.equal(IconSet.DEFAULT, IconSet.valid("../../etc/passwd"))
     end)

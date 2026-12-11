@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="1448" viewBox="0 0 1072 1448">
+<!-- Hearth wallpaper «noche», as in the demo. tools/make-wallpaper.sh turns it into a PNG. -->
+<defs><pattern id="p" width="240" height="240" patternUnits="userSpaceOnUse"><rect width="240" height="240" fill="#333333"/><path d="M40 22 L43 33 L54 36 L43 39 L40 50 L37 39 L26 36 L37 33 Z" fill="#DDDDDD"/><path d="M170 120 L172 127 L179 129 L172 131 L170 138 L168 131 L161 129 L168 127 Z" fill="#BBBBBB"/><circle cx="110" cy="70" r="3" fill="#999999"/><circle cx="200" cy="30" r="2" fill="#BBBBBB"/><circle cx="60" cy="170" r="3" fill="#BBBBBB"/><circle cx="140" cy="210" r="2" fill="#999999"/><circle cx="20" cy="110" r="2" fill="#999999"/></pattern></defs>
+<rect width="1072" height="1448" fill="url(#p)"/><circle cx="912" cy="300" r="80" fill="#DDDDDD"/><circle cx="948" cy="276" r="72" fill="#333333"/>
+</svg>
