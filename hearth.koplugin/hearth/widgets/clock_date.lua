@@ -55,6 +55,14 @@ local function capitalize(text)
     return (text:gsub("^%l", string.upper))
 end
 
+--- The weekday and the date, as the top menu shows them: "Thursday, December 10".
+---@param date table from os.date("*t")
+---@return string
+function ClockDate.longDate(date)
+    local day = T(_("%1 %2"), ClockDate.monthName(date.month), date.day)
+    return capitalize(T(_("%1, %2"), dayName(date.wday), day))
+end
+
 -- First three letters of a name, counting accented letters as one
 -- (koreader/frontend/util.lua:469).
 local function abbreviate(name)

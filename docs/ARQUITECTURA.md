@@ -10,14 +10,14 @@ Al Kindle **solo se copia** la carpeta `hearth.koplugin/`.
 hearth/
 ├── hearth.koplugin/
 │   ├── _meta.lua                # nombre visible y descripción (sin `name`: ver docs/KOREADER.md)
-│   ├── main.lua                 # registro en KOReader: menú, acciones "hearth_show" y "hearth_library", ciclo de vida
+│   ├── main.lua                 # registro en KOReader: menú, acciones, menú de arriba del lector, ciclo de vida
 │   ├── hearth/                  # todos los módulos propios (regla A1)
-│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · library_query · wallpapers · compat
-│   │   ├── data/    books · stats · device · highlights · reading · library
+│   │   ├── core/    i18n · refresh · store · schema · registry · grid · layout_edit · library_query · wallpapers · light_steps · compat
+│   │   ├── data/    books · stats · device · highlights · reading_now · library · wallpaper_files
 │   │   ├── ui/      home_screen · view_header · view_page · page_dots · toaster
 │   │   │            edit_mode · edit_bar · edit_overlay · widget_picker · view_menu · sheet_parts
 │   │   │            library_screen · library_bar · library_shelf · library_sheets · library_covers
-│   │   │            quick_menu · wallpaper_layer · components/
+│   │   │            quick_menu · quick_menu_parts · reader_card · home_wallpaper · wallpaper_image · wallpaper_sheet · components/
 │   │   ├── theme/   tokens (colores, medidas, radios) · fonts (estilos de texto)
 │   │   ├── widgets/ un archivo por tipo de widget
 │   │   └── locale/  es.lua (traducciones)
@@ -29,13 +29,13 @@ hearth/
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 
-Hoy (hito M6) existen:
+Hoy (hito M8) existen:
 - `main.lua` y `_meta.lua`;
-- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings`, `shortcut_list`, `ornament_config`, `book_facts` y `compat`;
-- `data/`: `books`, `device`, `context`, `library`, `stats`, `highlights` y `book_details`;
-- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, `widget_actions`, `prompts`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`), la ficha del libro (`book_screen`, `book_cards`), las hojas de ajustes de los widgets (`sheet_dialog`, `widget_editors`, `goal_sheet`, `action_editor`, `action_picker`, `plugin_picker`, `shortcuts_editor`, `ornament_editor`), `plugin_menu` y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`, `bar`, `fit`);
+- `core/`: `i18n`, `refresh`, `store`, `schema`, `registry`, `grid`, `layout_edit`, `library_query`, `reading_days`, `widget_settings`, `shortcut_list`, `ornament_config`, `book_facts`, `wallpapers`, `light_steps` y `compat`;
+- `data/`: `books`, `device`, `context`, `library`, `stats`, `highlights`, `book_details`, `reading_now` y `wallpaper_files`;
+- `ui/`: `home_screen`, `view_header`, `view_page`, `page_dots`, `toaster`, `widget_actions`, `prompts`, el modo edición (`edit_mode`, `edit_bar`, `edit_overlay`, `widget_picker`, `view_menu`, `sheet_parts`), la biblioteca (`library_screen`, `library_bar`, `library_shelf`, `library_sheets`, `library_covers`), la ficha del libro (`book_screen`, `book_cards`), las hojas de ajustes de los widgets (`sheet_dialog`, `widget_editors`, `goal_sheet`, `action_editor`, `action_picker`, `plugin_picker`, `shortcuts_editor`, `ornament_editor`), `plugin_menu`, el menú de arriba (`quick_menu`, `quick_menu_parts`, `reader_card`), los fondos (`home_wallpaper`, `wallpaper_image`, `wallpaper_sheet`) y `components/` (`card`, `placeholder`, `text`, `tap_area`, `icon`, `progress_bar`, `pill_button`, `cover`, `outline`, `sheet`, `toast`, `flow`, `bar`, `fit`, `chip`, `top_card`, `menu_handle`);
 - `theme/` (con `icon_set`, los 72 iconos que se pueden poner a un botón, en páginas de 24), `widgets/names.lua` y los quince widgets del catálogo;
-- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía, que es también una de las figuras del adorno; las otras cuatro son `ornament-*.svg`, y los 72 iconos que se pueden poner a un botón) y `wallpapers/` (los once fondos de serie en PNG, de 1072×1448 y 16 grises, que se podrán elegir en el hito M8; sus dibujos en SVG están en `tools/wallpapers/` y `make wallpapers` los convierte con `tools/make-wallpaper.sh`).
+- `assets/`: `fonts/` (Caveat, con su licencia OFL) e `icons/` (los iconos de las demos, en SVG, también los del modo edición y los de la biblioteca, con el gato dormido de la biblioteca vacía, que es también una de las figuras del adorno; las otras cuatro son `ornament-*.svg`, y los 72 iconos que se pueden poner a un botón) y `wallpapers/` (los once fondos de serie en PNG, de 1072×1448 y 16 grises; sus dibujos en SVG están en `tools/wallpapers/` y `make wallpapers` los convierte con `tools/make-wallpaper.sh`).
 
 El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno de una versión más nueva de Hearth, se dibuja como una tarjeta con su nombre y su tamaño.
 
@@ -47,7 +47,8 @@ El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno d
 { schema_version = 1, full_refresh_every = 6, current_view = 1,
   views = { { id = "v1", name = "Leyendo", cols = 4, rows = 6,
               widgets = { { id = "w2", type = "current_book", x = 1, y = 2, w = 4, h = 3, config = {} } } } },
-  library = { mode = "grid", filter = "all", sort = "recent" } }
+  library = { mode = "grid", filter = "all", sort = "recent" },
+  wallpaper = "ramitas.png", reader_menu = false }
 ```
 
 - `library` guarda cómo se dejó la biblioteca: `mode` (`grid` o `list`), `filter` (`all`, `reading`, `new`, `complete`, `favorites`) y `sort` (`recent`, `title`, `author`, `progress`). Si falta o un valor no es válido, se usa el de serie; no hizo falta migración.
@@ -57,7 +58,8 @@ El resto llega con cada hito del plan. Un tipo de widget sin archivo, como uno d
 - Un archivo con `schema_version` mayor que la de este Hearth se muestra, pero nunca se sobrescribe.
 - Los cambios se guardan con el evento `FlushSettings` de KOReader: al cerrar Hearth, antes de suspender y al salir.
 - `config` de cada widget (regla D5): `goal` en «Lectura de hoy» (minutos al día, 30 de serie) y en «Meta del año» (libros, 30 de serie), con sus límites en `core/widget_settings.lua`; `text` en «Nota rápida»; `figure`, `phrases` y `phrase` (el número de la frase en pantalla) en «Adorno con frase»; `items` (hasta 6 botones con `name`, `icon` y `action`, o `kind = "plugin"` y `plugin`) en «Accesos rápidos», que sin él muestra los cinco de serie; `name`, `icon` y `action` en «Acceso»; y `name`, `icon`, `kind = "plugin"` y `plugin` en «Plugin». `action` es una tabla de acciones de Dispatcher, la misma que guardan los gestos de KOReader; `plugin` es el nombre de la carpeta del plugin sin `.koplugin`. Un valor que falta o no vale se lee como el de serie.
-- Campos que llegarán con sus hitos, sin migración porque son opcionales: `start_as_home` (M9), `wallpaper` y `reader_menu` (M8) y `wallpaper` por vista (M8).
+- `wallpaper` es el fondo general: el nombre de un archivo de `assets/wallpapers/` o de `settings/hearth/wallpapers/`, o nada. Cada vista puede tener el suyo en `wallpaper`: un archivo, `"none"` para ninguno, o nada para usar el general. Un archivo que ya no está se dibuja sin fondo. `reader_menu = false` deja en el lector el menú de arriba de KOReader; sin el campo, se usa el de Hearth. Son opcionales: no hizo falta migración.
+- Campos que llegarán con su hito, sin migración porque es opcional: `start_as_home` (M9).
 
 ## Contrato de un widget
 
@@ -117,16 +119,19 @@ Tamaños en casillas, de mínimo a máximo y, entre paréntesis, el tamaño por 
   - cada paso se explica con un aviso (`ui/toaster.lua`) que se va solo a los 2,6 s, refrescando solo su rectángulo;
   - mientras dura, `home_screen` mira cada gesto antes que sus widgets (`HomeScreen:interceptGesture`): los toques sobre la cuadrícula eligen y colocan en lugar de abrir libros, y una hoja abierta recibe sus gestos antes que la cuadrícula que tapa;
   - el botón de la biblioteca sigue en la cabecera junto al lápiz, aunque las demos no lo tengan, para que siempre haya una salida aunque se quiten todos los accesos rápidos.
-- **Menú de arriba** (`ui/quick_menu.lua`), siempre **poco cargado**:
-  - en el inicio solo lleva brillo, modo oscuro, Wi-Fi y girar;
-  - en el lector añade la tarjeta del libro: portada, título, autor, capítulo, barra con el %, «Salir del libro» en esa misma fila, páginas que quedan y lectura de hoy;
-  - en el lector hay también un botón «Menú de KOReader»;
-  - cada botón envía un evento o una acción de KOReader (regla C8).
-- **Fondos de pantalla**:
-  - los de serie están en `assets/wallpapers/` y los tuyos en `settings/hearth/wallpapers/`;
+- **Menú de arriba** (hito M8, `ui/quick_menu.lua`, con sus filas en `ui/quick_menu_parts.lua`), siempre **poco cargado**:
+  - en el inicio se abre con la pestaña de arriba al centro (`components/menu_handle.lua`) o deslizando hacia abajo desde el borde de arriba; lleva la hora y la fecha (si cabe entera), la batería, «Menú de KOReader» (el del explorador, que se abre sobre Hearth, para no quedarse encerrado en Hearth), la X, el brillo (− / +, 12 segmentos que se tocan y el valor; `core/light_steps.lua`), «Modo oscuro», «Wi-Fi» (solo si el aparato lo deja apagar) y «Girar»;
+  - en el lector (`main.lua`), un toque arriba o deslizar hacia abajo lo abre en lugar del de KOReader: `Compat.takeOverReaderMenu` cambia los dos métodos del menú del lector a los que llaman sus zonas, así que las zonas y su orden siguen siendo los de KOReader. Añade la tarjeta del libro (`ui/reader_card.lua`, con datos de `data/reading_now.lua`): portada, título, autor, capítulo, barra con el %, «Salir del libro» en esa misma fila, las páginas que quedan del capítulo (o del libro) con su tiempo y la lectura de hoy con la racha. Arriba, «Menú de KOReader» abre el de siempre;
+  - «Salir del libro» manda `Home` al lector y, en el siguiente tic, abre Hearth sobre el explorador;
+  - se apaga en el menú de Hearth («Menú de arriba de Hearth en los libros»): `reader_menu = false`, y el lector vuelve a su menú;
+  - cada botón envía un evento de KOReader (`SetFlIntensity`, `ToggleNightMode`, `ToggleWifi`, `SwapRotation`, `ShowMenu`, `Home`; regla C20); se cierra con la X, deslizando hacia arriba, tocando debajo o con Atrás.
+- **Fondos de pantalla** (hito M8):
+  - los de serie están en `assets/wallpapers/` y los tuyos en `settings/hearth/wallpapers/` (PNG o JPG); un archivo tuyo con el nombre de uno de serie lo sustituye. `core/wallpapers.lua` (puro, con tests) arma la lista, empareja `nombre-noche.png` (o `-night`) con su fondo de día, salta los ocultos y los de más de 4 MB, y calcula el tamaño para cubrir la pantalla; `data/wallpaper_files.lua` lee las carpetas;
   - basta con copiar el archivo: la lista se vuelve a leer cada vez que se abre el selector;
-  - `nombre-noche.png` se usa en modo nocturno;
-  - el texto nunca va directamente sobre la imagen (regla C7).
+  - el selector es una hoja del modo edición (`ui/wallpaper_sheet.lua`), que se abre desde «Fondo de pantalla» en la hoja «Vista»: «General» (el de todas), «Ninguno» y los fondos en miniatura, 8 por página con flechas, «Usar en todas las vistas» y dónde copiar los tuyos;
+  - `ui/wallpaper_image.lua` decodifica cada imagen una vez, a su tamaño, y la guarda mientras Hearth está abierto (`ui/home_wallpaper.lua`); en modo oscuro usa la de noche si la hay, sin invertirla;
+  - el texto nunca va directamente sobre la imagen (regla C19): los widgets van en sus tarjetas, y el título de la vista, sus botones y los puntos, en pastillas (`components/chip.lua`); en el modo edición hay una banda lisa arriba y las casillas libres se rellenan con el fondo.
+- **Girar**: al cambiar el tamaño de la pantalla (`SetDimensions`), la pantalla de inicio se vuelve a dibujar con el tamaño nuevo y sus fondos se vuelven a leer.
 - **Datos**: los módulos de `data/` cargan una vez por apertura lo que piden los widgets a través de `ctx`. Nunca se abre un documento. Las portadas salen solo de la caché de CoverBrowser; si falta, se dibuja una portada tipográfica.
 - **Reloj**: mientras Hearth está en pantalla, cada cambio de minuto renueva `ctx:device()` y redibuja; si la vista tiene reloj o batería, se refresca solo esa parte de la pantalla. Se detiene al dormir (`Suspend`) y al cerrar, y se pone al día al despertar (`Resume`).
 - **Biblioteca** (hito M5, como en su demo):

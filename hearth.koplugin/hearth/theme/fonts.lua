@@ -40,6 +40,11 @@ local STYLES = {
     status = { file = "NotoSans-Regular.ttf", size = 22 }, -- status line of a book
     status_strong = { file = "NotoSans-Bold.ttf", size = 22 }, -- its percentage
     option = { file = "NotoSans-Bold.ttf", size = 28 }, -- a choice of the sort sheet
+    -- The top menu (milestone M8):
+    menu_book_title = { caveat = true, size = 56, bold = true }, -- the book open in the reader
+    menu_author = { file = "NotoSerif-Italic.ttf", size = 28 }, -- its author
+    menu_text = { file = "NotoSerif-Regular.ttf", size = 26 }, -- the date, the chapter
+    menu_small = { file = "NotoSerif-Regular.ttf", size = 24 }, -- pages left, today's reading
 }
 
 local caveat_name = nil

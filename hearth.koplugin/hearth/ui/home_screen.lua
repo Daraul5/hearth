@@ -6,6 +6,11 @@ page dots. Swipe left for the next view and right for the previous one, or tap a
 animation, so e-ink leaves no ghosts. The clock and the battery are brought up to date every
 minute, except while the device sleeps. A long press, or the pencil, starts the edit mode
 (hearth/ui/edit_mode.lua), whose bar replaces the header.
+
+Milestone M8: the tab at the top, or a swipe down from the top edge, opens the top menu
+(hearth/ui/quick_menu.lua). A view may show a wallpaper under everything; then the header and
+the dots sit on pills, and in the edit mode a band covers the top (rule C19). The wallpaper is
+decoded once and kept until the screen closes (hearth/ui/wallpaper_image.lua).
 --]]
 
 local BD = require("ui/bidi")
@@ -24,11 +29,15 @@ local Context = require("hearth/data/context")
 local EditBar = require("hearth/ui/edit_bar")
 local EditMode = require("hearth/ui/edit_mode")
 local Grid = require("hearth/core/grid")
+local HomeWallpaper = require("hearth/ui/home_wallpaper")
 local LayoutEdit = require("hearth/core/layout_edit")
+local MenuHandle = require("hearth/ui/components/menu_handle")
 local PageDots = require("hearth/ui/page_dots")
+local QuickMenu = require("hearth/ui/quick_menu")
 local Refresh = require("hearth/core/refresh")
 local Toaster = require("hearth/ui/toaster")
 local Tokens = require("hearth/theme/tokens")
+local TopCard = require("hearth/ui/components/top_card")
 local ViewHeader = require("hearth/ui/view_header")
 local ViewPage = require("hearth/ui/view_page")
 local WidgetActions = require("hearth/ui/widget_actions")
@@ -64,6 +73,7 @@ function HomeScreen:init()
         self.ges_events.Swipe = { GestureRange:new { ges = "swipe", range = self.dimen } }
     end
     self.ctx = Context.new(self.ui, WidgetActions.new(self))
+    self._wallpaper = HomeWallpaper.new()
     self._tick = function()
         self:onMinuteTick()
     end
@@ -108,40 +118,44 @@ function HomeScreen:handleEvent(event)
     return false
 end
 
---- Builds the whole screen for the current view.
----@return table widget
-function HomeScreen:buildLayout()
-    local w, h = self.dimen.w, self.dimen.h
+-- The header: the edit bar in the edit mode, the view's title row otherwise.
+function HomeScreen:buildHeader(width, chips)
+    local margin = Tokens.px(Tokens.size.margin)
+    if self._edit then
+        local bar = EditBar.build(self._edit, width, chips)
+        bar.overlap_offset = { margin, Tokens.px(Tokens.size.edit_bar_top) }
+        return bar
+    end
+    local views, index = self.store:views(), self.store:currentIndex()
+    local header = ViewHeader.build(views[index].name, index, #views, width, {
+        on_library = function()
+            self.open_library()
+        end,
+        on_edit = function()
+            self:enterEdit()
+        end,
+    }, chips)
+    header.overlap_offset = { margin, Tokens.px(Tokens.size.header_top) }
+    return header
+end
+
+-- The view's grid, and the screen area of its widgets that change every minute, for the tick.
+function HomeScreen:buildPage(w, h, chips)
     local margin = Tokens.px(Tokens.size.margin)
     local top = Tokens.px(Tokens.size.top)
-    local bottom = Tokens.px(Tokens.size.bottom)
-    local views = self.store:views()
-    local index = self.store:currentIndex()
-
-    local header
-    if self._edit then
-        header = EditBar.build(self._edit, w - 2 * margin)
-        header.overlap_offset = { margin, Tokens.px(Tokens.size.edit_bar_top) }
-    else
-        header = ViewHeader.build(views[index].name, index, #views, w - 2 * margin, {
-            on_library = function()
-                self.open_library()
-            end,
-            on_edit = function()
-                self:enterEdit()
-            end,
-        })
+    local grid_state = self._edit and self._edit:gridState()
+    if grid_state then
+        grid_state.filled = chips
     end
-    header.overlap_offset = header.overlap_offset or { margin, Tokens.px(Tokens.size.header_top) }
+    local view = self.store:views()[self.store:currentIndex()]
     local page, every_minute = ViewPage.build(
-        views[index],
+        view,
         w - 2 * margin,
-        h - top - bottom,
+        h - top - Tokens.px(Tokens.size.bottom),
         self.ctx,
-        self._edit and self._edit:gridState()
+        grid_state
     )
     page.overlap_offset = { margin, top }
-    -- Screen area of the widgets that change every minute, for the minute tick.
     self._minute_region = nil
     for _, rect in ipairs(every_minute) do
         local screen_rect =
@@ -149,21 +163,46 @@ function HomeScreen:buildLayout()
         self._minute_region = self._minute_region and self._minute_region:combine(screen_rect)
             or screen_rect
     end
+    return page
+end
+
+-- The page dots, at the bottom.
+function HomeScreen:buildDots(w, h, chips)
+    local bottom = Tokens.px(Tokens.size.bottom)
     local dots = CenterContainer:new {
         dimen = Geom:new { w = w, h = bottom },
-        PageDots.build(#views, index, function(i)
+        PageDots.build(#self.store:views(), self.store:currentIndex(), function(i)
             self:showView(i)
-        end),
+        end, chips),
     }
     dots.overlap_offset = { 0, h - bottom }
+    return dots
+end
 
-    local layers = {
-        dimen = Geom:new { w = w, h = h },
-        allow_mirroring = false,
-        header,
-        page,
-        dots,
-    }
+--- Builds the whole screen for the current view: the wallpaper, then (over a wallpaper, in
+--- the edit mode) the band of the demos under the edit bar, the header, the grid, the dots,
+--- the tab of the top menu, the sheet of the edit mode and the toast.
+---@return table widget
+function HomeScreen:buildLayout()
+    local w, h = self.dimen.w, self.dimen.h
+    local wallpaper = self._wallpaper:layer(self.store, self.store:currentIndex(), w, h)
+    -- Over a wallpaper, no text sits on the picture (rule C19).
+    local chips = wallpaper ~= nil
+    local layers = { dimen = Geom:new { w = w, h = h }, allow_mirroring = false }
+    layers[#layers + 1] = wallpaper
+    if self._edit and chips then
+        layers[#layers + 1] = TopCard.build(w, nil, { h = Tokens.px(Tokens.size.top) })
+    end
+    layers[#layers + 1] = self:buildHeader(w - 2 * Tokens.px(Tokens.size.margin), chips)
+    layers[#layers + 1] = self:buildPage(w, h, chips)
+    layers[#layers + 1] = self:buildDots(w, h, chips)
+    if not self._edit then
+        local handle = MenuHandle.build(function()
+            self:openMenu()
+        end)
+        handle.overlap_offset = { math.floor((w - handle:getSize().w) / 2), 0 }
+        layers[#layers + 1] = handle
+    end
     -- Kept to pass it gestures (HomeScreen:interceptGesture).
     self._sheet = self._edit and self._edit:buildSheet(w, h)
     layers[#layers + 1] = self._sheet
@@ -174,6 +213,47 @@ function HomeScreen:buildLayout()
         padding = 0,
         OverlapGroup:new(layers),
     }
+end
+
+--- The wallpapers there are (hearth/ui/home_wallpaper.lua), looked at again with `reload`:
+--- the wallpaper sheet opens.
+---@param reload boolean|nil
+---@return table[]
+function HomeScreen:wallpaperCatalog(reload)
+    if reload then
+        self._wallpaper:filesChanged()
+    end
+    return self._wallpaper:catalog()
+end
+
+--- Opens the top menu, outside the edit mode.
+function HomeScreen:openMenu()
+    if self._menu or self._edit then
+        return
+    end
+    self._menu = QuickMenu.open {
+        ui = self.ui,
+        -- The wallpaper may have a night picture; KOReader repaints everything itself.
+        on_night = function()
+            self:rebuild()
+        end,
+        on_close = function()
+            self._menu = nil
+        end,
+    }
+    logger.dbg("Hearth: top menu open")
+end
+
+--- The screen turned (KOReader's SetDimensions, passed on by main.lua): everything is laid out
+--- again for the new size.
+function HomeScreen:resize()
+    self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    if Device:isTouchDevice() then
+        self.ges_events.Swipe = { GestureRange:new { ges = "swipe", range = self.dimen } }
+    end
+    self._wallpaper:free()
+    self:rebuild()
+    Refresh.full(self)
 end
 
 --- Screen rectangle of the grid.
@@ -200,6 +280,16 @@ function HomeScreen:interceptGesture(ges, event)
     end
     if ges.ges == "hold" then
         self:enterEdit(ges.pos)
+        return true
+    end
+    -- A swipe down from the top edge opens the top menu; the swipe's position is where it
+    -- started (koreader/frontend/device/gesturedetector.lua:930).
+    if
+        ges.ges == "swipe"
+        and ges.direction == "south"
+        and ges.pos.y < Tokens.px(Tokens.size.menu_swipe_from)
+    then
+        self:openMenu()
         return true
     end
     return false
@@ -237,6 +327,7 @@ end
 
 --- Ends the edit mode: saves the views and clears the screen with a full refresh.
 function HomeScreen:leaveEdit()
+    self._edit:free()
     self._edit = nil
     self._toaster:clear()
     self.store:flush()
@@ -379,12 +470,16 @@ function HomeScreen:onClose()
 end
 
 --- UIManager sends CloseWidget once the screen is off the stack (uimanager.lua:215): stop the
---- tick and free the screen and the covers, which UIManager does not free.
+--- tick and free the screen, the covers and the wallpapers, which UIManager does not free.
 function HomeScreen:onCloseWidget()
     UIManager:unschedule(self._tick)
     self._toaster:clear()
     self[1]:free()
     self.ctx:free()
+    self._wallpaper:free()
+    if self._edit then
+        self._edit:free()
+    end
 end
 
 return HomeScreen

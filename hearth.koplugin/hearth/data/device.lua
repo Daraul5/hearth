@@ -14,7 +14,9 @@ local Store = require("hearth/core/store")
 local DeviceData = {}
 
 --- Reads the device state now.
----@return table now (os.time), time_text, battery (0-100), charging, wifi_on, frontlight
+---@return table now (os.time), time_text, battery (0-100), charging, wifi_on, frontlight, and
+--- the light's range: frontlight_min (off) and frontlight_max (koreader/frontend/device/generic/
+--- powerd.lua:7-8, kindle/powerd.lua:9)
 function DeviceData.snapshot()
     local powerd = Device:getPowerDevice()
     local now = os.time()
@@ -29,6 +31,7 @@ function DeviceData.snapshot()
     end
     if Device:hasFrontlight() then
         data.frontlight = powerd:frontlightIntensity()
+        data.frontlight_min, data.frontlight_max = powerd.fl_min, powerd.fl_max
     end
     return data
 end

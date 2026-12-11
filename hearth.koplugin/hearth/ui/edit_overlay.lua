@@ -30,12 +30,14 @@ local function place(widget, x, y)
     return widget
 end
 
---- Dashed frames of the cells no widget covers.
+--- Dashed frames of the cells no widget covers; filled with the background over a wallpaper,
+--- as in the demos.
 ---@param view table
 ---@param area table the grid, in pixels relative to the page
 ---@param gap integer
+---@param filled boolean|nil
 ---@return table[] widgets with their overlap_offset set
-function EditOverlay.emptyCells(view, area, gap)
+function EditOverlay.emptyCells(view, area, gap, filled)
     local cells = {}
     for y = 1, view.rows do
         for x = 1, view.cols do
@@ -45,6 +47,7 @@ function EditOverlay.emptyCells(view, area, gap)
                     line = Tokens.size.edit_line,
                     radius = Tokens.size.cell_radius,
                     color = "cell",
+                    fill = filled and "bg" or nil,
                 })
                 cells[#cells + 1] = place(frame, rect.x, rect.y)
             end

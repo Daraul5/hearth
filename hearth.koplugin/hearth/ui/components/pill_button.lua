@@ -45,10 +45,14 @@ local function label(opts, text_color, max_text_w)
         }
     end
     if opts.icon then
-        -- Icons are black on white; inverted, they read on a filled button
-        -- (koreader/frontend/ui/widget/imagewidget.lua:567).
-        local icon = Icon.build(opts.icon, opts.icon_size or Tokens.size.button_icon)
-        icon.invert = opts.filled and opts.enabled ~= false
+        -- On a filled button, the icon is drawn in the color of its text.
+        local on_ink = opts.filled and opts.enabled ~= false
+        local icon = Icon.build(
+            opts.icon,
+            opts.icon_size or Tokens.size.button_icon,
+            nil,
+            on_ink and "card" or nil
+        )
         table.insert(parts, opts.icon_after and #parts + 1 or 1, icon)
     end
     local group = HorizontalGroup:new { align = "center" }
@@ -105,9 +109,7 @@ function PillButton.build(opts)
         }
     end
     local frame = FrameContainer:new {
-        background = not (enabled and opts.filled) and Tokens.color.card
-            or opts.icon and Tokens.color.behind_icon
-            or Tokens.color.ink,
+        background = (enabled and opts.filled) and Tokens.color.ink or Tokens.color.card,
         color = enabled and Tokens.color.ink or Tokens.color.off_line,
         bordersize = border,
         radius = math.floor(height / 2),

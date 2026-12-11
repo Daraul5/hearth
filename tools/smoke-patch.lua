@@ -20,7 +20,11 @@ and runs KOReader once per phase, with the same profile:
   gallery phase writes the sample reading days;
 - phase "refine": the editors of milestone M7, the shortcuts, an action button running a
   plugin's action, the ornament's figure and phrases, and the yearly goal's sheet from a tap
-  (tools/smoke-refine.lua).
+  (tools/smoke-refine.lua);
+- phase "plugins": the reader's own plugins, from a shortcut and a "Plugin" widget
+  (tools/smoke-plugins.lua);
+- phase "menu": the top menu of milestone M8, at home and in the reader, and the wallpapers
+  (tools/smoke-menu.lua).
 
 Never shipped.
 --]]
@@ -534,7 +538,7 @@ if phase:find("^edit") then
     STEPS[phase] = dofile(tools_dir .. "/smoke-edit.lua")(helpers)[phase]
 elseif phase == "library" then
     STEPS.library = dofile(tools_dir .. "/smoke-library.lua")(helpers)
-elseif phase == "refine" or phase == "plugins" then
+elseif phase == "refine" or phase == "plugins" or phase == "menu" then
     STEPS[phase] = dofile(tools_dir .. "/smoke-" .. phase .. ".lua")(helpers)
 end
 
@@ -546,10 +550,11 @@ local function run(i)
         UIManager:quit()
         return
     end
-    steps[i]()
-    -- Opening a book takes longer than a swipe; one pace per phase keeps it simple.
-    local quick = phase:find("^edit") or phase == "refine" or phase == "plugins"
-    UIManager:scheduleIn(quick and 1.5 or 2.5, function()
+    -- Opening a book takes longer than a swipe: one pace per phase, unless the step asks for
+    -- more time.
+    local wait = steps[i]()
+    local quick = phase:find("^edit") or phase == "refine" or phase == "plugins" or phase == "menu"
+    UIManager:scheduleIn(wait or (quick and 1.5 or 2.5), function()
         run(i + 1)
     end)
 end

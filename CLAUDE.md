@@ -32,7 +32,10 @@ make smoke    # prueba sin ventana: lee dos libros de prueba, abre Hearth, desli
               # subrayado del día), los editores de M7 (accesos rápidos, «Acceso» con una acción
               # de un plugin, adorno, meta rápida) y tus plugins (tres de prueba en
               # tools/smoke-plugins/: un acceso y un widget «Plugin» que los abren, y la
-              # estantería que abre «Favoritos»); capturas en .koreader-smoke/shots/
+              # estantería que abre «Favoritos») y el menú de arriba y los fondos de M8 (luz,
+              # modo oscuro, un fondo de serie y uno copiado con su imagen de noche, girar, el
+              # menú dentro de un libro, «Menú de KOReader» y «Salir del libro»); capturas en
+              # .koreader-smoke/shots/
 make run      # KOReader de escritorio a 1072×1448 con un perfil de prueba limpio (.koreader-home/)
 make deploy   # copia al Kindle por MTP con kindle-mtp
 make wallpapers  # convierte tools/wallpapers/*.svg en los PNG de assets/wallpapers/ (ImageMagick)

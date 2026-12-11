@@ -11,6 +11,7 @@ local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
 local logger = require("logger")
 local Schema = require("hearth/core/schema")
+local Wallpapers = require("hearth/core/wallpapers")
 local _ = require("hearth/core/i18n").gettext
 
 local FILE_NAME = "hearth.lua"
@@ -54,6 +55,13 @@ end
 ---@return boolean
 function Store.twelveHourClock()
     return G_reader_settings:isTrue("twelve_hour_clock")
+end
+
+--- Whether KOReader's night mode is on: its own setting, as KOReader reads it
+--- (koreader/frontend/device/devicelistener.lua:15).
+---@return boolean
+function Store.nightMode()
+    return G_reader_settings:isTrue("night_mode")
 end
 
 --- Flushes the store if it was ever opened; does nothing otherwise.
@@ -115,10 +123,66 @@ function Store:fullRefreshEvery()
     return self._data.full_refresh_every
 end
 
---- Writes pending changes to disk (koreader/frontend/luasettings.lua:270).
+--- The global wallpaper (hearth/core/wallpapers.lua), or nil for none.
+---@return string|nil
+function Store:wallpaper()
+    return self._data.wallpaper
+end
+
+--- The wallpaper the view at `index` shows: its own, or the global one. Nil for none.
+---@param index integer
+---@return string|nil
+function Store:viewWallpaper(index)
+    local view = self._data.views[index]
+    return Wallpapers.resolve(self._data.wallpaper, view and view.wallpaper)
+end
+
+--- Chooses the wallpaper of the view at `index`.
+---@param index integer
+---@param choice string|nil nil for the global one, Wallpapers.NONE, or a wallpaper's key
+function Store:setViewWallpaper(index, choice)
+    local view = self._data.views[index]
+    if view and view.wallpaper ~= choice then
+        view.wallpaper = choice
+        self._dirty = true
+    end
+end
+
+--- Makes `key` the wallpaper of every view (nil for none).
+---@param key string|nil
+function Store:useWallpaperEverywhere(key)
+    Wallpapers.useEverywhere(self._data, key)
+    self._dirty = true
+end
+
+--- Whether Hearth's top menu replaces KOReader's in the reader: yes, unless turned off.
+---@return boolean
+function Store:readerMenu()
+    return self._data.reader_menu ~= false
+end
+
+---@param on boolean
+function Store:setReaderMenu(on)
+    if self:readerMenu() ~= on then
+        self._data.reader_menu = on
+        self._dirty = true
+    end
+end
+
+--- Writes pending changes to disk (koreader/frontend/luasettings.lua:102,108,270). A setting
+--- that went away (the global wallpaper set to none) is deleted from the file too.
 function Store:flush()
     if not self._dirty or self._read_only then
         return
+    end
+    local gone = {}
+    for key in pairs(self._settings.data) do
+        if self._data[key] == nil then
+            gone[#gone + 1] = key
+        end
+    end
+    for _, key in ipairs(gone) do
+        self._settings:delSetting(key)
     end
     for key, value in pairs(self._data) do
         self._settings:saveSetting(key, value)

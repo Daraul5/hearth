@@ -102,8 +102,9 @@ local function widgetTools(edit, widget, width, with_icons)
     return row
 end
 
--- "Add widget", "View" and the hint, when no widget is chosen.
-local function viewTools(edit, width)
+-- "Add widget", "View" and the hint, when no widget is chosen. `ground` is the color under the
+-- bar: the hint paints it behind its text.
+local function viewTools(edit, width, ground)
     local gap = Tokens.px(Tokens.size.edit_row_gap)
     local buttons = Flow.row(gap, {
         PillButton.build {
@@ -130,7 +131,7 @@ local function viewTools(edit, width)
             text = _("Tap a widget to choose it."),
             style = "caption",
             color = "muted",
-            bgcolor = "bg",
+            bgcolor = ground,
             width = room,
             max_height = Tokens.px(Tokens.size.button_h),
         },
@@ -198,8 +199,10 @@ end
 --- that it stays clear of the outline and the size badge of a chosen widget in the first row.
 ---@param edit table the edit mode (hearth/ui/edit_mode.lua)
 ---@param width integer
+---@param on_card boolean|nil true over the solid band a wallpaper gets in the edit mode
 ---@return table widget
-function EditBar.build(edit, width)
+function EditBar.build(edit, width, on_card)
+    local ground = on_card and "card" or "bg"
     local widget = edit:selectedWidget()
     local tools
     if edit.moving and widget then
@@ -207,14 +210,14 @@ function EditBar.build(edit, width)
             text = _("Tap a cell with + to move it there, or “Swap” to trade places."),
             style = "hint",
             color = "muted",
-            bgcolor = "bg",
+            bgcolor = ground,
             width = width,
             max_height = Tokens.px(Tokens.size.button_h),
         }
     elseif widget then
         tools = widgetTools(edit, widget, width, true)
     else
-        tools = viewTools(edit, width)
+        tools = viewTools(edit, width, ground)
     end
     local title = titleRow(edit, widget, width)
     local tools_h = Tokens.px(Tokens.size.button_h)

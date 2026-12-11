@@ -6,6 +6,7 @@ Each function says why it is needed and which KOReader version it was checked ag
 
 local DataStorage = require("datastorage")
 local Dispatcher = require("dispatcher")
+local Event = require("ui/event")
 local FontList = require("fontlist")
 local Menu = require("ui/widget/menu")
 local PluginLoader = require("pluginloader")
@@ -259,6 +260,58 @@ function Compat.pluginMenu(ui, name)
         return Compat.menuText(a) < Compat.menuText(b)
     end)
     return #entries > 0 and entries or nil
+end
+
+--- Hearth's top menu in place of KOReader's, in the reader (milestone M8, v2026.07.1).
+---
+--- KOReader opens its own when the top of the page is tapped or swiped down: ReaderMenu's touch
+--- zones call these two methods of the reader's menu (koreader/frontend/apps/reader/modules/
+--- readermenu.lua:93-171,478-497). Hearth puts its own in their place on that one object, so
+--- KOReader's zones stay as they are, with their size and their order against links,
+--- highlights and corners (readerlink.lua:93-94, readerhighlight.lua:282-283,
+--- plugins/gestures.koplugin/main.lua:1035-1036). New zones overriding them could not keep that
+--- order once another module registers its zones again (ui/widget/container/
+--- inputcontainer.lua:142-144, depgraph.lua:105). The reader's choice of tap, swipe or both is
+--- kept (readermenu.lua:62). KOReader's menu still opens with its key, its gesture and the
+--- "KOReader menu" button of Hearth's.
+---@param ui table the reader
+---@param open function opens Hearth's menu
+---@return boolean done
+function Compat.takeOverReaderMenu(ui, open)
+    local menu = ui and ui.menu
+    if
+        type(menu) ~= "table"
+        or type(menu.onTapShowMenu) ~= "function"
+        or type(menu.onSwipeShowMenu) ~= "function"
+    then
+        logger.warn("Hearth: KOReader's reader menu is not as expected: its own top menu stays")
+        return false
+    end
+    menu.onTapShowMenu = function(this)
+        if this.activation_menu ~= "swipe" then
+            open()
+            return true
+        end
+    end
+    menu.onSwipeShowMenu = function(this, ges)
+        if this.activation_menu ~= "tap" and ges.direction == "south" then
+            open()
+            -- As KOReader does: cancels any scroll a pan started (readermenu.lua:484).
+            this.ui:handleEvent(Event:new("HandledAsSwipe"))
+            return true
+        end
+    end
+    return true
+end
+
+--- KOReader's own top menu again: the reader's menu goes back to its own methods.
+---@param ui table the reader
+function Compat.giveBackReaderMenu(ui)
+    local menu = ui and ui.menu
+    if type(menu) == "table" then
+        menu.onTapShowMenu = nil
+        menu.onSwipeShowMenu = nil
+    end
 end
 
 return Compat

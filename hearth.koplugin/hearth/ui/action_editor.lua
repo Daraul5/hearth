@@ -159,11 +159,10 @@ end
 local function iconCell(name, cell_w, chosen, on_tap)
     local size = Tokens.size
     local border = Tokens.px(size.border)
-    local icon = Icon.build(name, size.icon_glyph)
-    icon.invert = chosen
+    local icon = Icon.build(name, size.icon_glyph, nil, chosen and "card" or nil)
     return TapArea.wrap(
         FrameContainer:new {
-            background = chosen and Tokens.color.behind_icon or Tokens.color.card,
+            background = chosen and Tokens.color.ink or Tokens.color.card,
             color = chosen and Tokens.color.ink or Tokens.color.off_line,
             bordersize = border,
             radius = Tokens.px(size.icon_cell_radius),

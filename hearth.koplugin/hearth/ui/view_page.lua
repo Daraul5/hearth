@@ -41,7 +41,8 @@ end
 ---@param w integer
 ---@param h integer
 ---@param ctx table what widgets get (hearth/data/context.lua)
----@param edit table|nil in the edit mode: selected (widget id or nil) and moving (boolean)
+---@param edit table|nil in the edit mode: selected (widget id or nil), moving (boolean), and
+--- filled (empty cells filled with the background, over a wallpaper)
 ---@return table widget
 ---@return table[] rects screen rectangles, relative to the grid, of widgets that change every
 ---minute (the clock, the battery), so the home screen can refresh only those
@@ -60,7 +61,7 @@ function ViewPage.build(view, w, h, ctx, edit)
         end
     end
     if edit then
-        add(EditOverlay.emptyCells(view, area, gap))
+        add(EditOverlay.emptyCells(view, area, gap, edit.filled))
     end
     local every_minute = {}
     for _, item in ipairs(view.widgets) do

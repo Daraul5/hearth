@@ -14,6 +14,7 @@ local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Widget = require("ui/widget/widget")
+local Chip = require("hearth/ui/components/chip")
 local Tokens = require("hearth/theme/tokens")
 
 local PageDots = {}
@@ -66,8 +67,9 @@ end
 ---@param count integer number of views
 ---@param current integer view on screen
 ---@param on_select function called with the index of the tapped dot
+---@param chip boolean|nil over a wallpaper: the row on a pill, as in the demos (rule C19)
 ---@return table widget
-function PageDots.build(count, current, on_select)
+function PageDots.build(count, current, on_select, chip)
     local row = HorizontalGroup:new {}
     for i = 1, count do
         if i > 1 then
@@ -76,6 +78,10 @@ function PageDots.build(count, current, on_select)
         row[#row + 1] = buildSlot(i == current, function()
             on_select(i)
         end)
+    end
+    if chip then
+        local pad = Tokens.size.chip_dots_pad
+        return Chip.wrap(row, { top = 0, right = pad, bottom = 0, left = pad })
     end
     return row
 end

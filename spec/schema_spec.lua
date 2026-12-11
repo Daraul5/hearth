@@ -83,6 +83,34 @@ describe("Schema", function()
         assert.are.same({ mode = "list", filter = "all", sort = "author" }, data.library)
     end)
 
+    it("keeps the wallpapers and the reader menu choice, and drops damaged ones", function()
+        local stored = Schema.defaults(NAMES)
+        stored.wallpaper = "ramitas.png"
+        stored.reader_menu = false
+        stored.views[1].wallpaper = "none"
+        stored.views[2].wallpaper = "mine.jpg"
+        local data, problems = Schema.load(stored, NAMES)
+        assert.are.equal("ramitas.png", data.wallpaper)
+        assert.is_false(data.reader_menu)
+        assert.are.equal("none", data.views[1].wallpaper)
+        assert.are.equal("mine.jpg", data.views[2].wallpaper)
+        assert.are.same({}, problems)
+
+        stored = Schema.defaults(NAMES)
+        stored.wallpaper, stored.reader_menu = 42, "yes"
+        stored.views[1].wallpaper = ""
+        stored.views[2].wallpaper = { "x" }
+        data = Schema.load(stored, NAMES)
+        assert.is_nil(data.wallpaper)
+        assert.is_nil(data.reader_menu)
+        assert.is_nil(data.views[1].wallpaper)
+        assert.is_nil(data.views[2].wallpaper)
+        -- "none" as the global wallpaper is no wallpaper.
+        stored = Schema.defaults(NAMES)
+        stored.wallpaper = "none"
+        assert.is_nil(Schema.load(stored, NAMES).wallpaper)
+    end)
+
     it("keeps widgets of unknown types, so a newer catalog loses nothing", function()
         local stored = Schema.defaults(NAMES)
         stored.views[1].widgets[1].type = "from_the_future"

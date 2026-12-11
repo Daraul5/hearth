@@ -32,9 +32,9 @@ Tokens.color = {
     off_ink = Blitbuffer.COLOR_GRAY_9, -- text of a button that cannot be used now
     off_line = Blitbuffer.COLOR_LIGHT_GRAY, -- border of a button that cannot be used now
     divider = Blitbuffer.COLOR_LIGHT_GRAY, -- line between the rows of the library list
-    -- Behind an inverted icon, whose white turns into this black: a filled button with an
-    -- icon, the chosen cell of the icon grid. On `ink`, the icon would show a darker square.
-    behind_icon = Blitbuffer.COLOR_BLACK,
+    -- Never on screen: the ground an icon's shape is cut from (hearth/ui/components/icon.lua),
+    -- white as KOReader composes its icons.
+    icon_ground = Blitbuffer.COLOR_WHITE,
 }
 
 -- Sizes in design pixels (demos at 1072 px wide). Use them through Tokens.px().
@@ -188,6 +188,49 @@ Tokens.size = {
     star_button = 60, -- a star of the review
     star_icon = 44,
     star_gap = 4,
+    -- Milestone M8, as in its demos. The top menu:
+    menu_pad_top = 28, -- space above its first row (48 on the sides: `margin`)
+    menu_pad_bottom = 36, -- and below its last one
+    menu_gap = 22, -- between its rows
+    menu_radius = 40, -- its bottom corners
+    menu_swipe_from = 240, -- a swipe down that starts above this opens it
+    menu_header_gap = 16, -- between the time and the date, and between the header's buttons
+    battery_icon = 30,
+    battery_gap = 8, -- between the battery icon and its figure
+    light_label_w = 120, -- room for "Brightness"
+    light_segment_w = 30, -- a segment of the brightness row
+    light_segment_h = 36,
+    light_segment_radius = 8,
+    light_segment_gap = 6,
+    light_value_w = 56, -- room for the brightness figure
+    menu_row_gap = 16, -- between the parts of the brightness row
+    toggle_gap = 12, -- between the dark mode, Wi-Fi and rotate buttons
+    handle_w = 200, -- the tab that opens the menu, at the top of the home screen
+    handle_h = 52,
+    handle_radius = 26,
+    handle_bar_w = 96, -- the bar inside it
+    handle_bar_h = 8,
+    -- The book card of the menu in the reader (its cover: sheet_cover_w × sheet_cover_h):
+    menu_card_pad = 24,
+    menu_cover_gap = 28, -- between the cover and the text
+    menu_line_gap = 8, -- between the lines of text
+    chapter_max_h = 72, -- two lines of the chapter's title at most
+    menu_bar_gap = 14, -- between the progress bar, its figure and "Exit book"
+    exit_h = 64, -- the "Exit book" button
+    exit_pad = 20,
+    -- Wallpapers: the pills that keep the header and the dots readable over a picture
+    chip_title_pad_top = 8,
+    chip_title_pad_bottom = 12,
+    chip_title_pad_h = 28,
+    chip_group_pad = 8, -- around the right group of the header (24 on its left)
+    chip_group_pad_left = 24,
+    chip_dots_pad = 12, -- on the sides of the page dots
+    -- and the wallpaper sheet
+    wall_thumb_w = 108,
+    wall_thumb_h = 146,
+    wall_thumb_gap = 12,
+    wall_thumb_radius = 16,
+    wall_label_gap = 8, -- between a thumbnail and its name
 }
 
 -- Book spines of the shelf widget, repeated in this order: width (design px), height (share of

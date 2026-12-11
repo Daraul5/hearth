@@ -14,6 +14,10 @@ function FakeLuaSettings:saveSetting(key, value)
     self.data[key] = value
 end
 
+function FakeLuaSettings:delSetting(key)
+    self.data[key] = nil
+end
+
 function FakeLuaSettings:flush()
     files[self.file] = self.data
     writes = writes + 1
@@ -93,6 +97,34 @@ describe("Store", function()
         store:setCurrentIndex(2)
         store:flush()
         assert.are.equal(0, writes)
+    end)
+
+    it("keeps the wallpapers of the views, and deletes the global one when set to none", function()
+        local store = loadStore().open()
+        assert.is_nil(store:viewWallpaper(1))
+        store:useWallpaperEverywhere("ramitas.png")
+        store:setViewWallpaper(2, "none")
+        store:setViewWallpaper(3, "mine.jpg")
+        assert.are.equal("ramitas.png", store:viewWallpaper(1))
+        assert.is_nil(store:viewWallpaper(2))
+        assert.are.equal("mine.jpg", store:viewWallpaper(3))
+        store:flush()
+        assert.are.equal("ramitas.png", files[PATH].wallpaper)
+
+        store:useWallpaperEverywhere(nil)
+        store:flush()
+        assert.is_nil(files[PATH].wallpaper)
+        local after_restart = loadStore().open()
+        assert.is_nil(after_restart:viewWallpaper(2))
+        assert.is_nil(after_restart:views()[3].wallpaper)
+    end)
+
+    it("turns Hearth's top menu in the reader on and off", function()
+        local store = loadStore().open()
+        assert.is_true(store:readerMenu())
+        store:setReaderMenu(false)
+        store:flush()
+        assert.is_false(loadStore().open():readerMenu())
     end)
 
     it("does nothing on flushIfOpen before anyone opened it", function()

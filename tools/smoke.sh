@@ -298,6 +298,63 @@ expect_in_order \
     "Hearth smoke: on top after the library: hearth_home" \
     "Hearth smoke: on top after closing: filemanager"
 
+# The top menu and the wallpapers (milestone M8), from fresh settings, with two pictures of the
+# reader's: one with its night picture, and a hidden file that must not show.
+rm "$home/settings/hearth.lua"
+mkdir -p "$home/settings/hearth/wallpapers"
+cp hearth.koplugin/assets/wallpapers/olas.png "$home/settings/hearth/wallpapers/prueba.png"
+cp hearth.koplugin/assets/wallpapers/noche.png "$home/settings/hearth/wallpapers/prueba-noche.png"
+cp hearth.koplugin/assets/wallpapers/olas.png "$home/settings/hearth/wallpapers/._prueba.png"
+run_phase menu
+expect_in_order \
+    "Hearth smoke: on top after the tab: hearth_quick_menu" \
+    "Hearth smoke: light before +: 12" \
+    "Hearth smoke: button found: +: yes" \
+    "Hearth smoke: light set to 14" \
+    "Hearth smoke: light after +: 14" \
+    "Hearth smoke: button found: Wi-Fi: yes" \
+    "Hearth smoke: Wi-Fi toggled to true" \
+    "Hearth smoke: Wi-Fi after the button: true" \
+    "Hearth smoke: night mode before: false" \
+    "Hearth smoke: night mode after Dark mode: true" \
+    "Hearth smoke: night mode after Dark mode again: false" \
+    "Hearth smoke: on top after closing the menu: hearth_home" \
+    "Hearth smoke: on top after a swipe down: hearth_quick_menu" \
+    "Hearth smoke: on top after a swipe up: hearth_home" \
+    "Hearth smoke: button found: KOReader menu: yes" \
+    "Hearth smoke: KOReader's menu at home: open" \
+    "Hearth smoke: on top after closing KOReader's menu at home: hearth_home" \
+    "Hearth smoke: button found: wallpaper button: yes" \
+    "Hearth smoke: edit after the wallpaper button: none moving=false sheet=wallpaper" \
+    "Hearth smoke: wallpapers after Leaves: nil hojas.png nil nil shows hojas.png" \
+    "Hearth smoke: icon found: chevron-right: yes" \
+    "Hearth smoke: wallpapers after Prueba: nil prueba.png nil nil shows prueba.png" \
+    "Hearth smoke: wallpapers after Use on every view: prueba.png nil nil nil shows prueba.png" \
+    "Hearth smoke: edit after closing the wallpaper sheet: none moving=false sheet=view" \
+    "Hearth smoke: edit after Done: off" \
+    "Hearth smoke: night mode with the wallpaper: true" \
+    "Hearth smoke: night mode back to day: false" \
+    "Hearth smoke: view after swipe west: 2" \
+    "Hearth smoke: size after Rotate: 1448x1072 home 1448x1072" \
+    "Hearth smoke: size after Rotate again: 1072x1448 home 1072x1448" \
+    "Hearth smoke: on top after closing: filemanager" \
+    "Hearth smoke: on top after a tap at the top of the book: hearth_quick_menu" \
+    "Hearth smoke: menu book: The Garden of Hours" \
+    "Hearth smoke: button found: KOReader menu: yes" \
+    "Hearth smoke: on top after closing KOReader's menu: reader" \
+    "Hearth smoke: on top after a swipe down in the book: hearth_quick_menu" \
+    "Hearth smoke: button found: Exit book: yes" \
+    "Hearth smoke: on top after Exit book: hearth_home" \
+    "Hearth smoke: on top after closing: filemanager"
+if grep -q "Hearth smoke: on top with Hearth's menu off: hearth_quick_menu" "$log"; then
+    echo "Falló: con el menú de Hearth apagado, el libro abrió el de Hearth" >&2
+    exit 1
+fi
+if grep -n "prueba-noche\|\._prueba" "$log" | grep -i "wallpapers after"; then
+    echo "Falló: la imagen de noche o el archivo oculto salen como fondos" >&2
+    exit 1
+fi
+
 if grep -n "Hearth: widget .* failed to build" "$home"/koreader-*.log; then
     echo "Falló: un widget no se pudo dibujar" >&2
     exit 1

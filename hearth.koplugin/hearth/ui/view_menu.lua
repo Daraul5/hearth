@@ -1,7 +1,8 @@
 --[[--
 "View" sheet of the edit mode, as in the demos: the view's name (a tap opens KOReader's text
 input), a new view, moving the view left or right, the size of its grid, and deleting it with
-a second tap. The wallpaper block of the demos comes with milestone M8.
+a second tap. The wallpaper (milestone M8) is chosen on a sheet of its own
+(hearth/ui/wallpaper_sheet.lua): here, what the view shows and a button to change it.
 --]]
 
 local CenterContainer = require("ui/widget/container/centercontainer")
@@ -126,6 +127,19 @@ local function deleteButton(edit, width)
     }
 end
 
+-- What the view shows, on a button that opens the wallpaper sheet.
+local function wallpaperButton(edit, width)
+    return PillButton.build {
+        text = edit:wallpaperName(),
+        icon = "image",
+        text_style = "control",
+        max_width = width,
+        on_tap = function()
+            edit:openSheet("wallpaper")
+        end,
+    }
+end
+
 --- Content of the sheet, `width` wide.
 ---@param edit table the edit mode
 ---@param width integer
@@ -138,6 +152,7 @@ function ViewMenu.build(edit, width)
         SheetParts.labeled(_("Name"), nameField(edit, width)),
         viewButtons(edit, width),
         SheetParts.labeled(_("Grid"), gridBlock(edit, width)),
+        SheetParts.labeled(_("Wallpaper"), wallpaperButton(edit, width)),
         deleteButton(edit, width),
     })
 end

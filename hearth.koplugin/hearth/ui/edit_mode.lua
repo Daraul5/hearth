@@ -14,6 +14,10 @@ local LayoutEdit = require("hearth/core/layout_edit")
 local Names = require("hearth/widgets/names")
 local Sheet = require("hearth/ui/components/sheet")
 local ViewMenu = require("hearth/ui/view_menu")
+local WallpaperFiles = require("hearth/data/wallpaper_files")
+local WallpaperImage = require("hearth/ui/wallpaper_image")
+local WallpaperSheet = require("hearth/ui/wallpaper_sheet")
+local Wallpapers = require("hearth/core/wallpapers")
 local WidgetEditors = require("hearth/ui/widget_editors")
 local WidgetPicker = require("hearth/ui/widget_picker")
 local _ = require("hearth/core/i18n").gettext
@@ -33,7 +37,7 @@ function EditMode.new(screen, selected)
         selected = selected,
         --- Waiting for the cell to move the chosen widget to.
         moving = false,
-        --- Open sheet: "add", "view" or nil.
+        --- Open sheet: "add", "view", "wallpaper" (milestone M8) or nil.
         sheet = nil,
         --- "Delete view" was tapped once and waits for a second tap.
         confirm_delete = false,
@@ -230,16 +234,89 @@ function EditMode:add(widget_type)
     end
 end
 
---- Opens a sheet: "add" or "view".
+--- Opens a sheet: "add", "view" or "wallpaper". The wallpaper sheet reads the files again,
+--- and opens on the page of the view's choice.
 ---@param which string
 function EditMode:openSheet(which)
+    if which == "wallpaper" then
+        WallpaperFiles.makeUserFolder()
+        self._wallpapers = self.screen:wallpaperCatalog(true)
+        self._thumbnails = self._thumbnails or WallpaperImage.cache()
+        local width = Sheet.innerWidth(self.screen.dimen.w)
+        self.wallpaper_page =
+            WallpaperSheet.pageOf(self:wallpaperChoices(), self:view().wallpaper, width)
+    else
+        self:free()
+    end
     self.sheet, self.moving, self.confirm_delete = which, false, false
     self:changed()
 end
 
 function EditMode:closeSheet()
+    self:free()
     self.sheet, self.confirm_delete = nil, false
     self:changed()
+end
+
+--- Frees the thumbnails of the wallpaper sheet.
+function EditMode:free()
+    if self._thumbnails then
+        self._thumbnails.free()
+        self._thumbnails = nil
+    end
+end
+
+--- The choices of the wallpaper sheet (hearth/ui/wallpaper_sheet.lua).
+---@return table[]
+function EditMode:wallpaperChoices()
+    return WallpaperSheet.choices(self._wallpapers or {}, self.screen.store:wallpaper())
+end
+
+--- A picture of the wallpaper sheet, decoded once while the sheet is open.
+---@return table|nil blitbuffer
+function EditMode:thumbnail(path, w, h)
+    return self._thumbnails and self._thumbnails.get(path, w, h)
+end
+
+--- What the view shows, for the view sheet: "General: Twigs", "None", "Twigs".
+---@return string
+function EditMode:wallpaperName()
+    local store = self.screen.store
+    local own = self:view().wallpaper
+    local catalog = self.screen:wallpaperCatalog()
+    local function name(key)
+        local entry = Wallpapers.find(catalog, key)
+        return entry and entry.label or key
+    end
+    if own == nil then
+        local global = store:wallpaper()
+        return T(_("General: %1"), global and name(global) or _("none"))
+    end
+    return own == Wallpapers.NONE and _("None") or name(own)
+end
+
+--- Chooses the view's wallpaper: nil for the general one, Wallpapers.NONE, or a key.
+---@param choice string|nil
+function EditMode:pickWallpaper(choice)
+    self.screen.store:setViewWallpaper(self:index(), choice)
+    self:changed()
+end
+
+function EditMode:turnWallpapers(page)
+    self.wallpaper_page = page
+    self:changed()
+end
+
+--- What the view shows becomes the wallpaper of every view.
+function EditMode:wallpaperEverywhere()
+    local store = self.screen.store
+    local key = store:viewWallpaper(self:index())
+    store:useWallpaperEverywhere(key)
+    local entry = Wallpapers.find(self._wallpapers or {}, key)
+    self:changed(
+        entry and T(_("Wallpaper “%1” on every view"), entry.label)
+            or _("No wallpaper on any view")
+    )
 end
 
 --- Opens the sheet of the chosen widget (hearth/ui/widget_editors.lua): its goal, its action,
@@ -361,8 +438,14 @@ function EditMode:buildSheet(screen_w, screen_h)
         return nil
     end
     local inner_w = Sheet.innerWidth(screen_w)
-    local content = self.sheet == "add" and WidgetPicker.build(self, inner_w)
-        or ViewMenu.build(self, inner_w)
+    local content
+    if self.sheet == "add" then
+        content = WidgetPicker.build(self, inner_w)
+    elseif self.sheet == "wallpaper" then
+        content = WallpaperSheet.build(self, inner_w)
+    else
+        content = ViewMenu.build(self, inner_w)
+    end
     local sheet = Sheet.build(screen_w, content)
     sheet.dimen.y = screen_h - sheet.dimen.h
     sheet.overlap_offset = { 0, sheet.dimen.y }

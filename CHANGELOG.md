@@ -3,6 +3,18 @@
 ## Sin publicar
 
 ### Añadido
+- Menú de arriba y fondos de pantalla (hito M8), como en las demos:
+  - **menú de arriba en el inicio**: se abre con la pestaña de arriba al centro o deslizando hacia abajo desde el borde de arriba. La hora y la fecha (si cabe entera), la batería, **«Menú de KOReader»**, que abre el menú del explorador sobre Hearth, y la X; el brillo con − / +, 12 segmentos que se tocan y el valor; «Modo oscuro», «Wi-Fi» y «Girar». Se cierra con la X, deslizando hacia arriba o tocando debajo;
+  - **menú de arriba en los libros**: un toque arriba, o deslizar hacia abajo, abre el de Hearth en lugar del de KOReader, con la tarjeta del libro: portada, título, autor, capítulo, la barra con el % y **«Salir del libro»** en la misma fila (vuelve a Hearth), «pág. X de Y · quedan N páginas del capítulo (≈ tiempo)» y «Hoy llevas N min · racha de N días». Su botón **«Menú de KOReader»** abre el de siempre. Se apaga en *Herramientas → Hearth → Menú de arriba de Hearth en los libros*, y entonces el libro abre el de KOReader como antes;
+  - **fondos de pantalla**: en el modo edición, «Vista» → «Fondo de pantalla» abre el selector con «General», «Ninguno» y los once de serie en miniatura, 8 por página con flechas. Cada vista puede tener el suyo o usar el general, y «Usar en todas las vistas» lo pone en todas;
+  - **tus fondos**: copia una imagen PNG o JPG a `koreader/settings/hearth/wallpapers/` y aparece sola en el selector, sin reiniciar. Si además copias `nombre-noche.png`, se usa en modo oscuro. Los archivos de más de 4 MB se saltan (`tools/make-wallpaper.sh` deja uno ligero);
+  - con un fondo, el título de la vista, sus botones y los puntos van en pastillas, para que se lean sobre cualquier imagen; en el modo edición, una banda lisa arriba y las casillas libres con el color del fondo;
+  - al girar la pantalla, el inicio se vuelve a dibujar con el tamaño nuevo;
+  - la entrada «Hearth» del menú de Herramientas es ahora un submenú: «Abrir Hearth», «Biblioteca de Hearth» y el interruptor del menú de arriba;
+  - dos iconos nuevos: el del menú de KOReader y el de salir.
+- `make smoke` tiene una fase nueva, `menu`: abre el menú con la pestaña y deslizando, sube la luz, prende y apaga el modo oscuro, elige un fondo de serie y uno copiado a la carpeta de los tuyos (con su imagen de noche y un archivo oculto que no debe salir), lo pone en todas las vistas, gira la pantalla dos veces, abre el menú dentro de un libro, abre el de KOReader, sale del libro de vuelta a Hearth y comprueba que, apagado, el libro abre el de KOReader.
+- Pruebas de los fondos (lista, parejas de noche, ocultos, tamaño, cuál muestra cada vista, cubrir la pantalla, páginas) y de los segmentos de la luz en el Kindle (0-24) y en el escritorio (0-100) (`spec/wallpapers_spec.lua`); del fondo y el menú en los ajustes (`spec/store_spec.lua`, `spec/schema_spec.lua`).
+
 - Refinamiento (hito M7), como en su demo:
   - **Ficha del libro**: desde la hoja de un libro de la biblioteca, una pantalla con su portada, título, autor, serie, avance y estado (Leyendo, En pausa, Terminado); «Tu lectura» con el tiempo, los días y la última vez, del plugin Estadísticas; la **sinopsis** de los datos del libro, sin abrirlo, con «Leer toda» en una hoja que pasa páginas; la **reseña**, cinco estrellas y unas palabras escritas con el teclado de KOReader, guardadas donde las guarda KOReader; el formato, el tamaño y el idioma del archivo; «Todos los detalles» (la información de KOReader) y «Continuar leyendo» o «Empezar a leer». La estrella de arriba lo pone en favoritos;
   - **hoja de metas** con − / + y metas rápidas (15, 30, 45, 60 y 90 minutos al día; 12, 24, 30 y 52 libros al año), con lo que llevas hoy o este año; se abre desde «Ajustes» o tocando «Meta del año»;
@@ -42,6 +54,10 @@
   - se abre con el botón de la biblioteca de la cabecera, el acceso rápido «Biblioteca», la acción «Biblioteca de Hearth» (para asignarla a un gesto) y su entrada en Herramientas; el botón de carpetas lleva al explorador de archivos de KOReader.
 - Filtros, orden, búsqueda y páginas de la biblioteca puros y con tests (`spec/library_query_spec.lua`).
 - `make smoke` ahora también prueba la biblioteca con 16 libros: pasar de página, filtrar, ordenar por título, ver la lista, poner un libro en pausa y en favoritos desde su hoja, abrir su información, buscar sin resultados y por un autor escrito sin acentos, y abrir el libro encontrado.
+
+### Corregido
+- Un ajuste general que se quitaba (por ejemplo el fondo general al elegir «Ninguno») se quedaba en `settings/hearth.lua`: ahora se borra al guardar.
+- En el Kindle, el icono de un botón relleno («Modo oscuro» y «Wi-Fi» encendidos, y antes «Salir del libro» o el icono elegido en el editor de un acceso) salía como un cuadro blanco con el dibujo negro. Ahora el icono se pinta del color del texto del botón, como KOReader pinta las letras, sin invertir su cuadro.
 
 ### Cambiado
 - «Información del libro» en la hoja de un libro de la biblioteca es ahora «Ficha del libro»; la información de KOReader sigue a un toque, en «Todos los detalles».
@@ -97,3 +113,4 @@
 - Hito M2: se desliza entre las tres vistas, los puntos funcionan y recuerda la vista tras reiniciar KOReader (2026-12-09).
 - Hito M3: los widgets de Sistema y de Libros funcionan, y «Continuar leyendo» abre el libro donde se dejó (2026-12-09).
 - Hito M4: el modo edición funciona: se crea una vista, se coloca un widget 3×4 y se conserva al reiniciar; la barra de edición se subió para no chocar con el widget elegido de la primera fila (2026-12-09).
+- Hito M8: el menú de arriba funciona en el inicio y dentro de un libro; tras la primera prueba se corrigió el icono de los botones rellenos y se añadió «Menú de KOReader» al menú del inicio (2026-12-10). Falta probar un fondo propio copiado al Kindle.

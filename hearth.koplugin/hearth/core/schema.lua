@@ -7,6 +7,7 @@ The format itself is described in docs/ARQUITECTURA.md.
 
 local Grid = require("hearth/core/grid")
 local LibraryQuery = require("hearth/core/library_query")
+local Wallpapers = require("hearth/core/wallpapers")
 
 local Schema = {}
 
@@ -156,6 +157,8 @@ local function repairView(view, index, problems)
     end
     view.cols = clampInteger(view.cols, Grid.MIN_COLS, Grid.MAX_COLS, DEFAULT_COLS)
     view.rows = clampInteger(view.rows, Grid.MIN_ROWS, Grid.MAX_ROWS, DEFAULT_ROWS)
+    -- Milestone M8, optional: nil uses the global wallpaper.
+    view.wallpaper = Wallpapers.choice(view.wallpaper)
     repairWidgets(view, problems)
 end
 
@@ -197,6 +200,12 @@ function Schema.load(data, names, migrations)
     data.full_refresh_every =
         clampInteger(data.full_refresh_every, 1, 100, Schema.FULL_REFRESH_EVERY)
     data.library = repairLibrary(data.library)
+    -- Milestone M8, optional: the global wallpaper (nil for none), and whether Hearth's top
+    -- menu replaces KOReader's in the reader (nil means yes).
+    data.wallpaper = Wallpapers.resolve(data.wallpaper, nil)
+    if type(data.reader_menu) ~= "boolean" then
+        data.reader_menu = nil
+    end
     return data, problems
 end
 
