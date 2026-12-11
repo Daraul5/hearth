@@ -3,6 +3,10 @@
 .koreader-smoke/
 # Release zips (make release)
 dist/
+# Reading settings KOReader leaves next to a file opened as a document, and macOS folder data:
+# never committed, deployed or zipped (tools/stage-plugin.sh)
+*.sdr/
+.DS_Store
 # Screenshots stay on this computer only, capturas/ included (rule G2)
 *.png
 !hearth.koplugin/assets/**/*.png

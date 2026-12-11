@@ -24,8 +24,8 @@ hearth/
 │   └── assets/      icons/ · ornaments/ · fonts/ · wallpapers/
 ├── koreader/        # submódulo: código de KOReader fijado a la versión del Kindle (no se copia)
 ├── spec/            # tests de busted (no se copian al Kindle)
-├── tools/           # run.sh · deploy.sh · release.sh · hacer-fondo.sh
-├── docs/            # REGLAS.md · ARQUITECTURA.md · KOREADER.md
+├── tools/           # run.sh · deploy.sh · release.sh · stage-plugin.sh · make-wallpaper.sh · smoke.sh y sus fases
+├── docs/            # REGLAS.md · ARQUITECTURA.md · KOREADER.md · HOJA-DE-RUTA.md
 └── capturas/        # una captura por tarea terminada (regla G2)
 ```
 

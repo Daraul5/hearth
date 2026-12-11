@@ -56,6 +56,7 @@
 - `make smoke` ahora también prueba la biblioteca con 16 libros: pasar de página, filtrar, ordenar por título, ver la lista, poner un libro en pausa y en favoritos desde su hoja, abrir su información, buscar sin resultados y por un autor escrito sin acentos, y abrir el libro encontrado.
 
 ### Corregido
+- `make deploy` y `make release` ya no copian al Kindle ni al zip lo que git ignora, como las carpetas `.sdr` que KOReader deja junto a un archivo de la carpeta del plugin abierto como documento: los dos preparan antes una copia con `tools/stage-plugin.sh`.
 - Un ajuste general que se quitaba (por ejemplo el fondo general al elegir «Ninguno») se quedaba en `settings/hearth.lua`: ahora se borra al guardar.
 - En el Kindle, el icono de un botón relleno («Modo oscuro» y «Wi-Fi» encendidos, y antes «Salir del libro» o el icono elegido en el editor de un acceso) salía como un cuadro blanco con el dibujo negro. Ahora el icono se pinta del color del texto del botón, como KOReader pinta las letras, sin invertir su cuadro.
 

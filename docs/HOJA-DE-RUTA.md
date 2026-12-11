@@ -27,13 +27,10 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
 
 ## Fase 1: Cerrar lo pendiente
 
-- [ ] **Minutos de hoy dentro del libro** (chico).
-  - El problema: «Hoy llevas N min» en el menú de arriba lee `statistics.sqlite3` (`hearth/data/reading_now.lua:38`). El plugin Estadísticas solo escribe ahí:
-    - cada 50 vueltas de página (`koreader/plugins/statistics.koplugin/main.lua:28,2625-2633`);
-    - al cerrar el libro (`:2672-2674`);
-    - al guardar los ajustes (`:2689-2690`).
-  - Por eso la sesión en curso puede no contar.
-  - Una salida: sumar lo que el plugin lleva en memoria (`mem_read_time`, `main.lua:2606`). Es un campo interno, así que va en `hearth/core/compat.lua`.
+- [x] **Minutos de hoy dentro del libro** (revisado el 2026-12-11: no hacía falta).
+  - Se creía que «Hoy llevas N min» no contaba la sesión en curso: el plugin Estadísticas solo escribe en su base cada 50 vueltas de página, al cerrar el libro y al guardar los ajustes (`koreader/plugins/statistics.koplugin/main.lua:28,2625-2633,2672-2674,2689-2690`).
+  - Pero Hearth ya le pide guardar antes de leer la base (`Compat.saveReadingStats` en `hearth/core/compat.lua:139`, llamado desde `hearth/data/reading_now.lua:37`), como hace el propio plugin antes de sus vistas (`main.lua:2953`).
+  - Solo queda fuera la página en curso, que el plugin también deja fuera (`main.lua:919-921`), así que los números coinciden con los suyos.
 - [ ] **Hito M9, lo esencial** (mediano).
   - Hearth sale al arrancar KOReader y al cerrar un libro, con un interruptor para apagarlo.
   - Debe respetar la opción «Iniciar con» de KOReader (`start_with`: `koreader/reader.lua:255-263`, `koreader/frontend/apps/filemanager/filemanagermenu.lua:999-1009`). Con «último libro», KOReader abre el libro y Hearth aparece solo al cerrarlo.
@@ -134,11 +131,10 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
 
 ## Orden recomendado
 
-1. Minutos de hoy.
-2. `make check` en GitHub.
-3. Guía «Salió un KOReader nuevo».
-4. M9 y versión 1.0.
-5. Recetas, `CONTRIBUTING.md` e inglés.
-6. Lo demás.
+1. `make check` en GitHub.
+2. Guía «Salió un KOReader nuevo».
+3. M9 y versión 1.0.
+4. Recetas, `CONTRIBUTING.md` e inglés.
+5. Lo demás.
 
-Los pasos 2 y 3 son los que más protegen el proyecto: uno avisa cuando algo se rompe y el otro explica cómo arreglarlo.
+Los pasos 1 y 2 son los que más protegen el proyecto: uno avisa cuando algo se rompe y el otro explica cómo arreglarlo.
