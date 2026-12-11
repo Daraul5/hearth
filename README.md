@@ -38,7 +38,7 @@ make smoke                                       # prueba en KOReader de escrito
 make run                                         # KOReader de escritorio con Hearth
 ```
 
-Lee `docs/REGLAS.md` antes de tocar el código.
+Lee `docs/REGLAS.md` antes de tocar el código. Lo que falta y cómo dejar el proyecto listo para que lo mantenga cualquier persona está en `docs/HOJA-DE-RUTA.md`.
 
 ## Licencia
 
