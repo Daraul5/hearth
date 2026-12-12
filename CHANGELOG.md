@@ -8,6 +8,7 @@
   - Respeta «Iniciar con» de KOReader: si arranca con el historial, los favoritos o los atajos de carpetas, esa ventana se abre encima; con «último libro», Hearth sale al cerrarlo.
   - El botón de carpetas de la biblioteca, desde un libro, deja el explorador de KOReader a la vista, y la casita de arriba a la izquierda regresa a Hearth. Al mantenerla pulsada sigue saliendo el menú de carpetas de KOReader.
   - Se apaga en *Herramientas → Hearth → Hearth como pantalla de inicio*; entonces la casita vuelve a ir a la carpeta de inicio y «Salir del libro» sigue abriendo Hearth.
+- Con el registro de depuración de KOReader, «Hearth: home screen painted in N ms» y «Hearth: library painted in N ms» dicen cuánto tardan en abrir el inicio y la biblioteca hasta quedar pintados (regla E3); `make smoke` muestra el más lento de cada uno.
 - Menú de arriba y fondos de pantalla (hito M8), como en las demos:
   - **menú de arriba en el inicio**: se abre con la pestaña de arriba al centro o deslizando hacia abajo desde el borde de arriba. La hora y la fecha (si cabe entera), la batería, **«Menú de KOReader»**, que abre el menú del explorador sobre Hearth, y la X; el brillo con − / +, 12 segmentos que se tocan y el valor; «Modo oscuro», «Wi-Fi» y «Girar». Se cierra con la X, deslizando hacia arriba o tocando debajo;
   - **menú de arriba en los libros**: un toque arriba, o deslizar hacia abajo, abre el de Hearth en lugar del de KOReader, con la tarjeta del libro: portada, título, autor, capítulo, la barra con el % y **«Salir del libro»** en la misma fila (vuelve a Hearth), «pág. X de Y · quedan N páginas del capítulo (≈ tiempo)» y «Hoy llevas N min · racha de N días». Su botón **«Menú de KOReader»** abre el de siempre. Se apaga en *Herramientas → Hearth → Menú de arriba de Hearth en los libros*, y entonces el libro abre el de KOReader como antes;
@@ -61,6 +62,7 @@
 - `make smoke` ahora también prueba la biblioteca con 16 libros: pasar de página, filtrar, ordenar por título, ver la lista, poner un libro en pausa y en favoritos desde su hoja, abrir su información, buscar sin resultados y por un autor escrito sin acentos, y abrir el libro encontrado.
 
 ### Corregido
+- Al salir de un libro, en el Kindle, la pantalla de inicio se volvía a armar y a pintar con un refresco completo, un parpadeo de más, cuando el explorador nuevo se reacomodaba sin que la pantalla girara. Ahora solo se reacomoda si cambia el tamaño o el giro.
 - `make deploy` y `make release` ya no copian al Kindle ni al zip lo que git ignora, como las carpetas `.sdr` que KOReader deja junto a un archivo de la carpeta del plugin abierto como documento: los dos preparan antes una copia con `tools/stage-plugin.sh`.
 - Un ajuste general que se quitaba (por ejemplo el fondo general al elegir «Ninguno») se quedaba en `settings/hearth.lua`: ahora se borra al guardar.
 - En el Kindle, el icono de un botón relleno («Modo oscuro» y «Wi-Fi» encendidos, y antes «Salir del libro» o el icono elegido en el editor de un acceso) salía como un cuadro blanco con el dibujo negro. Ahora el icono se pinta del color del texto del botón, como KOReader pinta las letras, sin invertir su cuadro.
@@ -119,4 +121,5 @@
 - Hito M2: se desliza entre las tres vistas, los puntos funcionan y recuerda la vista tras reiniciar KOReader (2026-12-09).
 - Hito M3: los widgets de Sistema y de Libros funcionan, y «Continuar leyendo» abre el libro donde se dejó (2026-12-09).
 - Hito M4: el modo edición funciona: se crea una vista, se coloca un widget 3×4 y se conserva al reiniciar; la barra de edición se subió para no chocar con el widget elegido de la primera fila (2026-12-09).
+- Hito M9, lo esencial: Hearth sale al arrancar KOReader y al salir de un libro, sin que se vea el explorador antes, y la casita del explorador regresa a Hearth (2026-12-11). Medido hasta quedar pintado: el inicio, 790 ms al arrancar KOReader y 255-342 ms al salir de un libro; la biblioteca, 317-428 ms con 16 libros. Ya no hay un segundo dibujo al salir de un libro.
 - Hito M8: el menú de arriba funciona en el inicio y dentro de un libro; tras la primera prueba se corrigió el icono de los botones rellenos y se añadió «Menú de KOReader» al menú del inicio (2026-12-10). Falta probar un fondo propio copiado al Kindle.

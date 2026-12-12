@@ -366,6 +366,7 @@ expect_in_order \
     "Hearth smoke: on top after Home: hearth_home" \
     "Hearth smoke: on top right after the menu's file browser: hearth_home" \
     "Hearth smoke: on top after the menu's file browser: hearth_home" \
+    "Hearth smoke: home screen after the browser laid out again: kept" \
     "Hearth smoke: on top after Library in the book: hearth_library" \
     "Hearth smoke: icon found: folder: yes" \
     "Hearth smoke: on top after the library's folders: filemanager" \
@@ -383,5 +384,19 @@ if grep -n "Hearth: the file browser's house button is not as expected" "$home"/
     echo "Falló: no se pudo cambiar la casita del explorador" >&2
     exit 1
 fi
+
+# Rule E3: the slowest opening of the home screen and of the library, up to their first paint,
+# in ms (hearth/ui/home_screen.lua, library_screen.lua). On the desktop, far below the Kindle.
+for pair in "home screen:el inicio" "library:la biblioteca"; do
+    screen=${pair%%:*}
+    name=${pair#*:}
+    slowest=$(grep -ho "Hearth: $screen painted in [0-9]*" "$home"/koreader-*.log |
+        grep -o "[0-9]*$" | sort -n | tail -1)
+    if [ -z "$slowest" ]; then
+        echo "Falló: no se midió cuánto tarda en abrir $name" >&2
+        exit 1
+    fi
+    echo "Abrir $name: $slowest ms como mucho, hasta pintarse"
+done
 
 echo "Prueba de humo correcta. Capturas en $home/shots/"

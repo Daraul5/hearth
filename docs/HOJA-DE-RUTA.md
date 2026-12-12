@@ -35,8 +35,9 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
   - Hearth sale al arrancar KOReader y al cerrar un libro, con un interruptor para apagarlo (*Herramientas → Hearth → Hearth como pantalla de inicio*).
   - Respeta la opción «Iniciar con» de KOReader (`start_with`: `koreader/reader.lua:255-263`, `koreader/frontend/apps/filemanager/filemanagermenu.lua:999-1009`) sin leerla: se abre en el evento `Show` del explorador, y lo que KOReader abre después, como el historial, queda encima. Con «último libro», KOReader abre el libro y Hearth aparece solo al cerrarlo. Cómo funciona: «Arranque» en `docs/KOREADER.md`.
   - La casita del explorador regresa a Hearth.
-- [ ] **Medir en el Kindle** (chico). Cuánto tardan en abrir el inicio y la biblioteca; la regla E3 pide menos de 1 s.
-  - La biblioteca recorre toda la carpeta de inicio cada vez que se abre. Con cientos de libros, quizá haya que guardar la lista entre aperturas.
+- [x] **Medir en el Kindle** (chico; medido el 2026-12-11). Cuánto tardan en abrir el inicio y la biblioteca; la regla E3 pide menos de 1 s.
+  - Desde que se empieza a armar hasta que queda pintado («Hearth: home screen painted in» y «Hearth: library painted in» en el registro de depuración): el inicio, 790 ms al arrancar KOReader (en frío) y 255-342 ms al salir de un libro; la biblioteca, 317-428 ms, y lee sus 16 libros en 7-59 ms.
+  - La biblioteca recorre toda la carpeta de inicio cada vez que se abre. Con cientos de libros, quizá haya que guardar la lista entre aperturas: se vuelve a medir si alguien lo nota lento.
 - [ ] **Versión 1.0** (chico).
   - Hoy `_meta.lua` no tiene número de versión. KOReader copia todos los campos de `_meta.lua` al plugin (`koreader/frontend/pluginloader.lua:254-257`), así que un campo `version` se lee como `self.version`.
   - El zip sale de `tools/release.sh` y se publica en GitHub Releases, con su parte del `CHANGELOG.md`.

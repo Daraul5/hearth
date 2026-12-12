@@ -122,7 +122,7 @@ El estilo es el de KOReader.
 
 **E2.** `statistics.sqlite3` se abre **solo para leer**, desde `data/stats.lua`, con caché y cerrando la conexión al terminar.
 
-**E3.** Hearth **DEBE** aparecer en menos de **1 s** en el Kindle Basic, y abrirlo **NUNCA** abre documentos. El tiempo se mide con `time.now()` en los logs de depuración.
+**E3.** Hearth **DEBE** aparecer en menos de **1 s** en el Kindle Basic, y abrirlo **NUNCA** abre documentos. El tiempo se mide con `time.now()` en los logs de depuración: «Hearth: home screen painted in N ms» y «Hearth: library painted in N ms», desde que se empieza a armar la pantalla hasta que termina de pintarse, sin contar el refresco del e-ink.
 
 **E4.** El plugin se carga en el explorador de archivos y en el lector. En el explorador, `self.ui.document` y `self.ui.doc_settings` son `nil`: se comprueban **siempre** antes de usarlos.
 

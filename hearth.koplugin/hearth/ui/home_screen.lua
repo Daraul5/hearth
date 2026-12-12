@@ -60,8 +60,9 @@ local HomeScreen = InputContainer:extend {
 }
 
 function HomeScreen:init()
-    local start = time.now()
+    self._opened_at = time.now()
     self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    self._rotation = Screen:getRotationMode()
     -- Keys on devices that have them (koreader/frontend/device/input.lua:117-119).
     if Device:hasKeys() then
         self.key_events.Back = { { Device.input.group.Back } }
@@ -87,7 +88,17 @@ function HomeScreen:init()
     self[1] = self:buildLayout()
     self:scheduleTick()
     -- Rule E3: under 1 s on the Kindle (koreader/frontend/ui/time.lua:149,164,300).
-    logger.dbg("Hearth: home screen built in", time.to_ms(time.since(start)), "ms")
+    logger.dbg("Hearth: home screen built in", time.to_ms(time.since(self._opened_at)), "ms")
+end
+
+--- Rule E3 again, up to the end of the first paint: what the reader waits for, before the
+--- e-ink refresh itself.
+function HomeScreen:paintTo(bb, x, y)
+    InputContainer.paintTo(self, bb, x, y)
+    if self._opened_at then
+        logger.dbg("Hearth: home screen painted in", time.to_ms(time.since(self._opened_at)), "ms")
+        self._opened_at = nil
+    end
 end
 
 --- Runs a Dispatcher action as if Hearth were not on top. Dispatcher sends its event to the
@@ -245,9 +256,17 @@ function HomeScreen:openMenu()
 end
 
 --- The screen turned (KOReader's SetDimensions, passed on by main.lua): everything is laid out
---- again for the new size.
+--- again for the new size. The file browser also sends SetDimensions each time it is laid out
+--- again (koreader/frontend/apps/filemanager/filemanager.lua:433,789-803), which other plugins
+--- may ask for right after it shows, with nothing turned (rotation mode, base/ffi/
+--- framebuffer.lua:428): then nothing is done, to spare a rebuild and a second full flash.
 function HomeScreen:resize()
-    self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    local w, h, rotation = Screen:getWidth(), Screen:getHeight(), Screen:getRotationMode()
+    if w == self.dimen.w and h == self.dimen.h and rotation == self._rotation then
+        return
+    end
+    self._rotation = rotation
+    self.dimen = Geom:new { x = 0, y = 0, w = w, h = h }
     if Device:isTouchDevice() then
         self.ges_events.Swipe = { GestureRange:new { ges = "swipe", range = self.dimen } }
     end

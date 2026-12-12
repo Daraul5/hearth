@@ -17,6 +17,7 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
+local time = require("ui/time")
 local BookScreen = require("hearth/ui/book_screen")
 local Library = require("hearth/data/library")
 local LibraryBar = require("hearth/ui/library_bar")
@@ -48,6 +49,7 @@ local LibraryScreen = InputContainer:extend {
 }
 
 function LibraryScreen:init()
+    self._opened_at = time.now()
     self.dimen = Geom:new { x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     if Device:hasKeys() then
         self.key_events.Back = { { Device.input.group.Back } }
@@ -71,6 +73,16 @@ function LibraryScreen:init()
     end)
     self:query()
     self[1] = self:buildLayout()
+end
+
+--- Rule E3: under 1 s on the Kindle, from the start of the opening to the end of the first
+--- paint, before the e-ink refresh itself (koreader/frontend/ui/time.lua:149,164,300).
+function LibraryScreen:paintTo(bb, x, y)
+    InputContainer.paintTo(self, bb, x, y)
+    if self._opened_at then
+        logger.dbg("Hearth: library painted in", time.to_ms(time.since(self._opened_at)), "ms")
+        self._opened_at = nil
+    end
 end
 
 --- The books to show, from the store's filter and order, or the search.
