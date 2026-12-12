@@ -2,7 +2,7 @@
 
 Una pantalla de inicio acogedora para [KOReader](https://github.com/koreader/koreader): vistas que se pasan con el dedo, widgets en una cuadrícula para tus libros y tus estadísticas, y fondos de pantalla. Está pensada para el Kindle Basic 2024 y se adapta a otras pantallas.
 
-> Estado: **hito M8 de 9**. Ya funciona en el Kindle; todavía se abre a mano (el inicio automático llega en el último hito).
+> Estado: **versión 1.0**. Funciona en el Kindle; desde aquí solo se corrigen errores.
 
 ## Qué hace
 
@@ -20,13 +20,13 @@ Una pantalla de inicio acogedora para [KOReader](https://github.com/koreader/kor
 - **Es tu pantalla de inicio**: se abre sola al arrancar KOReader y al cerrar un libro, y la casita del explorador de archivos regresa a ella. Respeta «Iniciar con» de KOReader y se puede apagar.
 - En español y en inglés, y funciona sola: no necesita ningún otro plugin de pantalla de inicio ni de estantería.
 
-Lo que falta para la primera versión (hito M9): medir la velocidad en el Kindle y publicar el zip.
+## Instalar
 
-## Instalar en el Kindle
+1. Descarga `hearth.koplugin-<versión>.zip` de la última versión, en [Releases](../../releases).
+2. Descomprímelo dentro de la carpeta `koreader/plugins/` del lector, de modo que quede `koreader/plugins/hearth.koplugin/`. Un Kindle reciente solo se ve por USB si está fuera de KOReader.
+3. Reinicia KOReader: Hearth se abre solo. Si tienes otro plugin de pantalla de inicio, desactívalo en *Gestión de plugins* para que no se encimen.
 
-1. Copia la carpeta `hearth.koplugin` a `koreader/plugins/`. Con el Kindle conectado por USB (fuera de KOReader): `make deploy`.
-2. Reinicia KOReader.
-3. Ábrelo desde *Herramientas → Hearth → Abrir Hearth*, o asigna las acciones «Abrir Hearth» y «Biblioteca de Hearth» a un gesto.
+Si KOReader inicia con el historial, los favoritos o los atajos de carpetas («Iniciar con»), esa ventana se abre encima de Hearth; para ver Hearth directo, elige «Explorador de archivos». Hearth también se abre desde *Herramientas → Hearth → Abrir Hearth*, y las acciones «Abrir Hearth» y «Biblioteca de Hearth» se pueden poner en un gesto.
 
 ## Desarrollar
 
@@ -37,7 +37,10 @@ git submodule update --init --depth 1 koreader   # código de KOReader para comp
 make check                                       # todo lo automático
 make smoke                                       # prueba en KOReader de escritorio, sin ventana
 make run                                         # KOReader de escritorio con Hearth
+make deploy                                      # copia al Kindle por USB (MTP), fuera de KOReader
 ```
+
+Para publicar una versión: cambia `VERSION` en `hearth.koplugin/_meta.lua`, escribe su parte «## X.Y.Z (fecha)» en `CHANGELOG.md` y haz commit; `make release` deja en `dist/` el zip y las notas, que se publican con `gh release create vX.Y.Z dist/hearth.koplugin-X.Y.Z.zip --title "Hearth X.Y.Z" --notes-file dist/notas-X.Y.Z.md`.
 
 Lee `docs/REGLAS.md` antes de tocar el código. Lo que falta y cómo dejar el proyecto listo para que lo mantenga cualquier persona está en `docs/HOJA-DE-RUTA.md`.
 

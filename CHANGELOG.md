@@ -2,12 +2,19 @@
 
 ## Sin publicar
 
+Nada todavía.
+
+## 1.0.0 (2026-12-11)
+
+Primera versión de Hearth, una pantalla de inicio acogedora para KOReader, pensada para el Kindle Basic 2024. Para instalarla, descomprime `hearth.koplugin-1.0.0.zip` dentro de la carpeta `koreader/plugins/` del lector y reinicia KOReader: Hearth se abre solo. Probada en KOReader v2026.07.1.
+
 ### Añadido
 - **Hearth es la pantalla de inicio** (hito M9): se abre solo al arrancar KOReader y cada vez que un libro vuelve al explorador, sea con «Salir del libro», con el botón del explorador del menú de KOReader, con el gesto o al terminar el libro.
   - Se abre a la vez que el explorador, así que este no se ve ni un momento.
   - Respeta «Iniciar con» de KOReader: si arranca con el historial, los favoritos o los atajos de carpetas, esa ventana se abre encima; con «último libro», Hearth sale al cerrarlo.
   - El botón de carpetas de la biblioteca, desde un libro, deja el explorador de KOReader a la vista, y la casita de arriba a la izquierda regresa a Hearth. Al mantenerla pulsada sigue saliendo el menú de carpetas de KOReader.
   - Se apaga en *Herramientas → Hearth → Hearth como pantalla de inicio*; entonces la casita vuelve a ir a la carpeta de inicio y «Salir del libro» sigue abriendo Hearth.
+- Número de versión: `VERSION` en `_meta.lua`, el único lugar donde se escribe; se ve en *Gestión de plugins → Hearth* de KOReader. `make release` arma `dist/hearth.koplugin-<versión>.zip` y `dist/notas-<versión>.md`, con la parte de este archivo de esa versión, y se niega si esa parte falta; `spec/version_spec.lua` también lo vigila.
 - Con el registro de depuración de KOReader, «Hearth: home screen painted in N ms» y «Hearth: library painted in N ms» dicen cuánto tardan en abrir el inicio y la biblioteca hasta quedar pintados (regla E3); `make smoke` muestra el más lento de cada uno.
 - Menú de arriba y fondos de pantalla (hito M8), como en las demos:
   - **menú de arriba en el inicio**: se abre con la pestaña de arriba al centro o deslizando hacia abajo desde el borde de arriba. La hora y la fecha (si cabe entera), la batería, **«Menú de KOReader»**, que abre el menú del explorador sobre Hearth, y la X; el brillo con − / +, 12 segmentos que se tocan y el valor; «Modo oscuro», «Wi-Fi» y «Girar». Se cierra con la X, deslizando hacia arriba o tocando debajo;

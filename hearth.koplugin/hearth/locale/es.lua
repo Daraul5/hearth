@@ -317,6 +317,7 @@ return {
     ["Up to %1 phrases fit"] = "Caben hasta %1 frases",
     ["Up to 6 buttons, in this order. When the widget is narrow, the first ones that fit show."] = "Hasta 6 botones, en este orden. Si el widget es estrecho, se ven los primeros que quepan.",
     ["Use on every view"] = "Usar en todas las vistas",
+    ["Version %1"] = "Versión %1",
     ["View"] = "Vista",
     ["View %1"] = "Vista %1",
     ["View %1 of %2"] = "Vista %1 de %2",

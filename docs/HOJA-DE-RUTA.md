@@ -38,10 +38,10 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
 - [x] **Medir en el Kindle** (chico; medido el 2026-12-11). Cuánto tardan en abrir el inicio y la biblioteca; la regla E3 pide menos de 1 s.
   - Desde que se empieza a armar hasta que queda pintado («Hearth: home screen painted in» y «Hearth: library painted in» en el registro de depuración): el inicio, 790 ms al arrancar KOReader (en frío) y 255-342 ms al salir de un libro; la biblioteca, 317-428 ms, y lee sus 16 libros en 7-59 ms.
   - La biblioteca recorre toda la carpeta de inicio cada vez que se abre. Con cientos de libros, quizá haya que guardar la lista entre aperturas: se vuelve a medir si alguien lo nota lento.
-- [ ] **Versión 1.0** (chico).
-  - Hoy `_meta.lua` no tiene número de versión. KOReader copia todos los campos de `_meta.lua` al plugin (`koreader/frontend/pluginloader.lua:254-257`), así que un campo `version` se lee como `self.version`.
-  - El zip sale de `tools/release.sh` y se publica en GitHub Releases, con su parte del `CHANGELOG.md`.
-- [ ] **Decisión: después de la 1.0, solo arreglos.** Las funciones nuevas son opcionales: cada una es más código que alguien tendrá que mantener.
+- [x] **Versión 1.0** (chico; publicada el 2026-12-11 con la etiqueta `v1.0.0` en GitHub Releases). El plan pedía una semana de uso real antes; se publicó antes por decisión del autor.
+  - La versión se escribe solo en `VERSION` de `_meta.lua`. KOReader copia sus campos al plugin (`koreader/frontend/pluginloader.lua:254-257`) y su gestión de plugins muestra la descripción, que termina con «Versión 1.0.0» (`pluginloader.lua:104-114,467`); no muestra un campo `version` aparte.
+  - `make release` arma el zip y las notas con la parte del `CHANGELOG.md` de esa versión, y se niega si esa parte falta (también `spec/version_spec.lua`). Los pasos para publicar están en el README, en «Desarrollar».
+- [x] **Decisión: después de la 1.0, solo arreglos.** Las funciones nuevas son opcionales: cada una es más código que alguien tendrá que mantener.
 
 ## Fase 2: Alarmas que avisan solas
 

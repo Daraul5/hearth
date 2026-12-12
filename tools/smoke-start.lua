@@ -53,6 +53,15 @@ return function(h)
     local start = {
         function()
             logTop("at start")
+            -- The version of _meta.lua, copied into the plugin and shown by KOReader's plugin
+            -- manager in the description (koreader/frontend/pluginloader.lua:254-257,467).
+            local plugin = FileManager.instance.hearth
+            logger.info(
+                "Hearth smoke: version:",
+                plugin.version,
+                "in the description:",
+                plugin.description:find(plugin.version, 1, true) and "yes" or "no"
+            )
             h.shot("s1-start")
             openBook()
         end,

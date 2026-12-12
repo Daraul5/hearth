@@ -15,7 +15,7 @@ help:
 	@echo "make run        abre KOReader de escritorio a 1072x1448 con un perfil de prueba limpio"
 	@echo "make smoke      prueba automática en KOReader de escritorio: abre Hearth, hace capturas y cierra"
 	@echo "make deploy     copia el plugin al Kindle por MTP (kindle-mtp)"
-	@echo "make release    crea dist/hearth.koplugin-<versión>.zip"
+	@echo "make release    crea dist/hearth.koplugin-<versión>.zip y sus notas"
 	@echo "make wallpapers convierte los fondos de tools/wallpapers/ en los PNG de $(PLUGIN)/assets/wallpapers/"
 
 check: fmt-check syntax lint test
