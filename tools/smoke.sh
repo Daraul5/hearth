@@ -341,6 +341,7 @@ expect_in_order \
     "Hearth smoke: on top after a tap at the top of the book: hearth_quick_menu" \
     "Hearth smoke: menu book: The Garden of Hours" \
     "Hearth smoke: button found: KOReader menu: yes" \
+    "Hearth smoke: KOReader's menu in the book: open" \
     "Hearth smoke: on top after closing KOReader's menu: reader" \
     "Hearth smoke: on top after a swipe down in the book: hearth_quick_menu" \
     "Hearth smoke: button found: Exit book: yes" \

@@ -321,6 +321,10 @@ return function(h)
         end,
         function()
             logTop("after KOReader menu")
+            -- The reader's menu module keeps its open menu (koreader/frontend/apps/reader/
+            -- modules/readermenu.lua:432,444).
+            local open = ReaderUI.instance.menu.menu_container ~= nil
+            logger.info("Hearth smoke: KOReader's menu in the book:", open and "open" or "closed")
             h.shot("m13-koreader-menu")
             closeKOReaderMenu()
         end,

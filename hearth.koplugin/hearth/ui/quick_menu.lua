@@ -16,6 +16,9 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local UIManager = require("ui/uimanager")
+local logger = require("logger")
+local time = require("ui/time")
 local ClockDate = require("hearth/widgets/clock_date")
 local DeviceData = require("hearth/data/device")
 local Flow = require("hearth/ui/components/flow")
@@ -27,6 +30,7 @@ local Store = require("hearth/core/store")
 local Tokens = require("hearth/theme/tokens")
 local TopCard = require("hearth/ui/components/top_card")
 
+local Input = Device.input
 local Screen = Device.screen
 
 local QuickMenu = InputContainer:extend {
@@ -179,9 +183,22 @@ end
 --- KOReader's own menu, with all its options: the reader's (koreader/frontend/apps/reader/
 --- modules/readermenu.lua:390) or, at home, the file browser's, which opens over Hearth
 --- (apps/filemanager/filemanagermenu.lua:1028).
+---
+--- KOReader builds that menu the first time it opens it, asking every plugin for its entries
+--- (readermenu.lua:392-394): with many plugins, and after a long sleep, it took 3 s on the
+--- Kindle. So Hearth's menu goes away first, before KOReader starts on its own (uimanager.lua:
+--- 369, a tick after the next repaint), and the taps made while it was being built are
+--- dropped, as KOReader drops them after a slow dictionary lookup (apps/reader/modules/
+--- readerdictionary.lua:1560, device/input.lua:1803). Otherwise they land on its tabs, where
+--- the folder one closes the book.
 function QuickMenu:koreaderMenu()
     self:onClose()
-    self:send("ShowMenu")
+    UIManager:tickAfterNext(function()
+        local start = time.now()
+        self:send("ShowMenu")
+        Input:inhibitInputUntil(true)
+        logger.dbg("Hearth: KOReader's menu opened in", time.to_ms(time.since(start)), "ms")
+    end)
 end
 
 function QuickMenu:exitBook()
