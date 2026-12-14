@@ -2,7 +2,8 @@
 
 ## Sin publicar
 
-Nada todavía.
+### Cambiado
+- El número de versión se escribe como texto en la línea `version = "…"` de `_meta.lua`, como lo busca el catálogo de la tienda de plugins Storefront; así Hearth sale ahí con su versión. Hearth ya aparece en Storefront: tiene el tema `koreader-plugin` en GitHub, y quien lo instale desde ahí recibe el aviso de cada versión nueva.
 
 ## 1.0.1 (2026-12-13)
 

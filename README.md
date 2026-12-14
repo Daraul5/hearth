@@ -40,7 +40,7 @@ make run                                         # KOReader de escritorio con He
 make deploy                                      # copia al Kindle por USB (MTP), fuera de KOReader
 ```
 
-Para publicar una versión: cambia `VERSION` en `hearth.koplugin/_meta.lua`, escribe su parte «## X.Y.Z (fecha)» en `CHANGELOG.md` y haz commit; `make release` deja en `dist/` el zip y las notas, que se publican con `gh release create vX.Y.Z dist/hearth.koplugin-X.Y.Z.zip --title "Hearth X.Y.Z" --notes-file dist/notas-X.Y.Z.md`.
+Para publicar una versión: cambia la línea `version = "…"` de `hearth.koplugin/_meta.lua`, escribe su parte «## X.Y.Z (fecha)» en `CHANGELOG.md` y haz commit; `make release` deja en `dist/` el zip y las notas, que se publican con `gh release create vX.Y.Z dist/hearth.koplugin-X.Y.Z.zip --title "Hearth X.Y.Z" --notes-file dist/notas-X.Y.Z.md`.
 
 Lee `docs/REGLAS.md` antes de tocar el código. Lo que falta y cómo dejar el proyecto listo para que lo mantenga cualquier persona está en `docs/HOJA-DE-RUTA.md`.
 

@@ -361,7 +361,7 @@ fi
 # button goes back to Hearth, nor with the setting off. Then KOReader starting with its history
 # over the browser (koreader/reader.lua:294-295), which stays in sight.
 run_phase start
-version="$(sed -n 's/^local VERSION = "\(.*\)"$/\1/p' hearth.koplugin/_meta.lua)"
+version="$(sed -n 's/^    version = "\(.*\)",$/\1/p' hearth.koplugin/_meta.lua)"
 expect_in_order \
     "Hearth smoke: on top at start: hearth_home" \
     "Hearth smoke: version: $version in the description: yes" \
