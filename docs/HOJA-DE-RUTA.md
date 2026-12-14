@@ -42,6 +42,7 @@ Tamaños: **chico** = una sesión corta · **mediano** = una o dos sesiones · *
   - La versión se escribe solo en `VERSION` de `_meta.lua`. KOReader copia sus campos al plugin (`koreader/frontend/pluginloader.lua:254-257`) y su gestión de plugins muestra la descripción, que termina con «Versión 1.0.0» (`pluginloader.lua:104-114,467`); no muestra un campo `version` aparte.
   - `make release` arma el zip y las notas con la parte del `CHANGELOG.md` de esa versión, y se niega si esa parte falta (también `spec/version_spec.lua`). Los pasos para publicar están en el README, en «Desarrollar».
 - [x] **Decisión: después de la 1.0, solo arreglos.** Las funciones nuevas son opcionales: cada una es más código que alguien tendrá que mantener.
+  - 1.0.1 (2026-12-13): «Menú de KOReader» descarta los toques hechos mientras KOReader arma su menú, que en el Kindle tardó 3 s tras una suspensión larga (ver `docs/KOREADER.md`, «El menú de KOReader tarda la primera vez»).
 
 ## Fase 2: Alarmas que avisan solas
 

@@ -4,6 +4,16 @@
 
 Nada todavía.
 
+## 1.0.1 (2026-12-13)
+
+Arreglo del botón «Menú de KOReader» del menú de arriba. Para actualizar, reemplaza la carpeta `hearth.koplugin` de `koreader/plugins/` por la de `hearth.koplugin-1.0.1.zip` y reinicia KOReader; tus vistas y ajustes se conservan.
+
+### Corregido
+- **«Menú de KOReader» ya no deja toques sueltos.** KOReader arma su menú la primera vez que lo abre; con muchos plugins y recién despertado el Kindle, tardó 3 s sin que nada cambiara en pantalla. Los toques que se hacían mientras tanto caían después en las pestañas de su menú, y la de carpetas cerraba el libro.
+  - Ahora el menú de Hearth se quita en cuanto lo tocas.
+  - Los toques que haces mientras KOReader arma el suyo, y hasta un momento después de que aparece, se descartan, como hace KOReader tras una búsqueda lenta en el diccionario.
+  - Ya abierto su menú, un toque en la pestaña de carpetas sigue cerrando el libro, como en KOReader.
+
 ## 1.0.0 (2026-12-11)
 
 Primera versión de Hearth, una pantalla de inicio acogedora para KOReader, pensada para el Kindle Basic 2024. Para instalarla, descomprime `hearth.koplugin-1.0.0.zip` dentro de la carpeta `koreader/plugins/` del lector y reinicia KOReader: Hearth se abre solo. Probada en KOReader v2026.07.1.

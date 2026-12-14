@@ -12,7 +12,7 @@ plugin (pluginloader.lua:254-257), its plugin manager shows the description
 local T = require("ffi/util").template
 local _ = require("hearth/core/i18n").gettext
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 
 return {
     fullname = _("Hearth"),
